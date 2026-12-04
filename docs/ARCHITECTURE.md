@@ -1,8 +1,8 @@
-# NOVA Architecture
+# Toxal Architecture
 
 ## 1. Architectural objectives
 
-NOVA is intended to become a commercial, general-purpose multiphysics CAE application. The architecture must support independent evolution of the desktop application, model representation, geometry and mesh services, numerical engine, physics modules, and results system.
+Toxal is intended to become a commercial, general-purpose multiphysics CAE application. The architecture must support independent evolution of the desktop application, model representation, geometry and mesh services, numerical engine, physics modules, and results system.
 
 The current prototype includes 1D and 2D scalar FEM, a nonlinear 1D diffusion benchmark, and a steady 3D conduction path from a tagged mesh to a temperature and heat-flux dataset.
 
@@ -42,7 +42,7 @@ Responsibilities:
 - Mesh refinement and adaptation.
 - Mapping between geometric entities and mesh entities.
 
-External CAD and mesh libraries may be used after commercial license review. NOVA must own its internal mesh representation and the contracts that connect mesh data to the numerical core.
+External CAD and mesh libraries may be used after commercial license review. Toxal must own its internal mesh representation and the contracts that connect mesh data to the numerical core.
 
 The current prototype includes a validated 2D triangle mesh, a structured rectangular-grid generator, boundary-edge topology for structured rectangles, and a reusable continuous H1 function-space/DOF layer supporting P1 and P2 triangular Lagrange fields. The 3D mesh layer validates tetrahedral connectivity and extracts oriented exterior faces. The Gmsh adapter maps volume and exterior physical IDs onto that topology. General CAD modeling and automatic tetrahedral mesh generation remain separate work.
 
