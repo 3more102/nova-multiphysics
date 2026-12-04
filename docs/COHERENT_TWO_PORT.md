@@ -24,3 +24,9 @@ states may be rejected.
 CTest target: `nova_coherent_two_port_tests`. Tests include lossless unequal
 exterior media, TE/TM reciprocity, asymmetric passive stacks, one-sided parity,
 phase sweeps, independent even/odd Fabry-Perot eigenchannels and invalid ports.
+
+At oblique incidence an independent single-film round-trip sum checks all four
+complex scattering coefficients, including transmission phase and power-wave
+normalization for unequal exterior media. Both TE and TM are tested with lossy
+and lossless films, along with the predicted outgoing waves for simultaneous
+complex illumination. This is not an independent volume-loss measurement.
