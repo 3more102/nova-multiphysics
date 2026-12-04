@@ -49,3 +49,10 @@ the same power-wave normalization. The last column is the signed difference
 between incident and outgoing power, not a volume integral. Other film
 parameters are fixed in this example. On multi-config builds, add
 `--config Release` and use the configuration's executable subdirectory.
+
+The energy-balance regression also compares the signed port residual against
+dielectric dissipation independently integrated from the forward and backward
+fields inside a single film. It uses oblique TE and TM, unequal lossless
+exteriors, lossless and absorbing films, and multiple coherent drives. The TM
+integral includes the longitudinal electric field. This is a test reference
+for the specified film, not a general volume-loss API.
