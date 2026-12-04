@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <limits>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
 
 namespace nova::physics {
@@ -35,8 +37,19 @@ Photothermal3DResult solve_one_way_photothermal_3d(
         mesh, problem.optical_cell_sources, system);
     Photothermal3DResult result;
     result.optical_solution = solve_maxwell_3d(system, load, optical_options);
-    if (!result.optical_solution.diagnostics.converged)
-        throw std::runtime_error("Photothermal 3D Maxwell solve did not converge.");
+    if (!result.optical_solution.diagnostics.converged) {
+        const auto& diagnostics = result.optical_solution.diagnostics;
+        std::ostringstream message;
+        message.imbue(std::locale::classic());
+        message << "Photothermal 3D Maxwell solve did not converge: GMRES steps "
+                << diagnostics.iterations << '/' << optical_options.solver.max_iterations
+                << ", restart " << optical_options.restart
+                << ", residual norm " << diagnostics.residual_norm
+                << " (initial " << diagnostics.initial_residual_norm << ')';
+        if (!diagnostics.message.empty())
+            message << "; " << diagnostics.message;
+        throw std::runtime_error(message.str());
+    }
     result.optical_edges = system.edges;
     result.absorbed_power_per_cell = integrate_maxwell_absorption_3d(
         mesh, problem.optical_materials, problem.vacuum_wavenumber,

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using namespace nova::fem;
@@ -74,4 +75,25 @@ NOVA_TEST(photothermal_rejects_mismatched_cell_data) {
     try { (void)solve_one_way_photothermal_3d(p); }
     catch (const std::invalid_argument&) { rejected=true; }
     NOVA_REQUIRE(rejected);
+}
+
+
+NOVA_TEST(photothermal_reports_maxwell_iteration_budget_and_residual_on_failure) {
+    const auto p = plate(0.6, 100.0);
+    auto optical = accurate_optical_options();
+    optical.restart = 1;
+    optical.solver.max_iterations = 1;
+    bool diagnosed = false;
+    try {
+        (void)solve_one_way_photothermal_3d(p, optical);
+    } catch (const std::runtime_error& error) {
+        const std::string_view message(error.what());
+        NOVA_REQUIRE(message.find("Photothermal 3D Maxwell solve did not converge") !=
+                     std::string_view::npos);
+        NOVA_REQUIRE(message.find("GMRES steps 1/1") != std::string_view::npos);
+        NOVA_REQUIRE(message.find("restart 1") != std::string_view::npos);
+        NOVA_REQUIRE(message.find("residual norm") != std::string_view::npos);
+        diagnosed = true;
+    }
+    NOVA_REQUIRE(diagnosed);
 }
