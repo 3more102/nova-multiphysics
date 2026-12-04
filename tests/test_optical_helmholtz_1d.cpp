@@ -69,6 +69,63 @@ void matched_layer_reference() {
     require(rejected, "reject amplifying layer");
 }
 
+void oblique_te_matched_layer_reference() {
+    constexpr double pi = std::numbers::pi_v<double>;
+    constexpr double ni = 1.4, nt = 1.2, angle = 0.49, sigma = 1.7;
+    constexpr double physical_a = 0.27, physical_b = 0.33, layer = 0.40;
+    const std::array<Complex, 2> eps{{{3.24, 0.14}, {1.3225, 0.0}}};
+    const auto run = [&](std::size_t cells, double incident_angle) {
+        std::vector<double> nodes{0.0};
+        std::vector<Complex> materials;
+        double left = 0.0;
+        const std::array widths{physical_a, physical_b, layer};
+        for (std::size_t block = 0; block < widths.size(); ++block) {
+            for (std::size_t j = 1; j <= cells; ++j) {
+                nodes.push_back(wavelength * (left + widths[block] *
+                    (static_cast<double>(j) / static_cast<double>(cells))));
+                if (block < eps.size()) materials.push_back(eps[block]);
+            }
+            left += widths[block];
+        }
+        return solve_te_oblique_matched_layer_1d(wavelength, ni, nt, incident_angle,
+            nodes, materials, 2 * cells, sigma);
+    };
+
+    // Exact backward transfer through the continuous PML and two slabs.
+    // The arbitrary wall derivative of one cancels in the reflection ratio.
+    const double beta = ni * std::sin(angle);
+    Complex electric{}, derivative{1.0, 0.0};
+    const auto transfer = [&](Complex q, Complex width) {
+        const Complex phase = 2.0 * pi * q * width;
+        const auto c = std::cos(phase), sin_phase = std::sin(phase);
+        const auto left_e = c * electric - sin_phase * derivative / q;
+        derivative = q * sin_phase * electric + c * derivative;
+        electric = left_e;
+    };
+    transfer(std::sqrt(Complex{nt*nt-beta*beta, 0.0}), {layer, layer*sigma/4.0});
+    transfer(std::sqrt(eps[1]-beta*beta), physical_b);
+    transfer(std::sqrt(eps[0]-beta*beta), physical_a);
+    const Complex impedance{0.0, ni * std::cos(angle)};
+    const Complex expected = (electric - derivative/impedance) /
+                             (electric + derivative/impedance);
+    const auto coarse = run(30, angle);
+    const auto fine = run(120, angle);
+    require(fine.electric_field.back() == Complex{}, "oblique matched-layer wall is zero");
+    require(std::abs(fine.reflection - expected) < 2e-4,
+            "oblique TE layered reflection matches exact transfer");
+    require(std::abs(fine.reflection - expected) <
+            std::abs(coarse.reflection - expected) / 11.0,
+            "oblique TE layered reflection converges under refinement");
+
+    const double critical = std::asin(nt / ni);
+    for (const double nonpropagating : {critical, critical + 0.05}) {
+        bool rejected = false;
+        try { (void)run(30, nonpropagating); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "TE matched layer rejects critical and evanescent exits");
+    }
+}
+
 void graded_multilayer_reference() {
     // Independent exact propagation of [E,dE/ds], s=k0*x, rather than
     // the scattering cascade used by the existing single-slab tests.
@@ -144,6 +201,7 @@ void graded_multilayer_reference() {
 int main() {
     try {
         matched_layer_reference();
+        oblique_te_matched_layer_reference();
         graded_multilayer_reference();
         const Complex exact = std::exp(Complex{0,2*std::numbers::pi_v<double>*0.73});
         const auto coarse=slab(40,1.0,0.73*wavelength);

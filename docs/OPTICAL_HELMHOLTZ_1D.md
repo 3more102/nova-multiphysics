@@ -41,3 +41,17 @@ wave ports remain separate work.
 Reference: Steven G. Johnson,
 [Notes on Perfectly Matched Layers](https://arxiv.org/abs/2108.05348),
 complex coordinate stretching and one-dimensional scalar waves.
+
+### Oblique TE incidence through passive slabs
+
+The additive `solve_te_oblique_matched_layer_1d` reference accepts one passive
+permittivity per physical cell and a homogeneous lossless exit medium
+continued into the layer. The conserved normalized tangential wavenumber
+is beta = n_incident sin(theta); in the weak form the unstretched TE
+mass uses epsilon_r - beta^2, and the layer uses the exit's
+(n_exit^2 - beta^2) times the stretch. The incident boundary uses
+n_incident cos(theta). Critical and evanescent exits are rejected by
+this propagating-only reference. A two-slab test compares complex
+reflection with an independent backward transfer calculation across both
+slabs and the continuously stretched wall-backed layer, on two mesh sizes.
+This is TE only and does not make the corresponding TM or full-vector claim.
