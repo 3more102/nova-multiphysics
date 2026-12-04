@@ -30,3 +30,22 @@ complex scattering coefficients, including transmission phase and power-wave
 normalization for unequal exterior media. Both TE and TM are tested with lossy
 and lossless films, along with the predicted outgoing waves for simultaneous
 complex illumination. This is not an independent volume-loss measurement.
+
+## Run the phase-sweep example
+
+With `NOVA_BUILD_EXAMPLES=ON` (the default), build the example and run either
+polarization:
+
+```sh
+cmake --build build --target nova_coherent_two_port
+./build/nova_coherent_two_port te
+./build/nova_coherent_two_port tm
+```
+
+The executable prints all four complex S parameters for a lossy film at
+35 degrees, then four CSV data rows for relative right-port phases 0, 90, 180
+and 270 degrees. Incident total power is one; the outgoing wave amplitudes use
+the same power-wave normalization. The last column is the signed difference
+between incident and outgoing power, not a volume integral. Other film
+parameters are fixed in this example. On multi-config builds, add
+`--config Release` and use the configuration's executable subdirectory.
