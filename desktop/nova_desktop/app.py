@@ -1,4 +1,4 @@
-"""Qt desktop front end for the versioned NOVA thermal solver process."""
+"""Toxal desktop front end for the versioned thermal solver process."""
 import argparse
 import os
 from pathlib import Path
@@ -16,6 +16,9 @@ from PySide6.QtWidgets import (
 
 from .editor import ModelEditor
 from .field import FieldView, NodalField
+
+
+DISPLAY_NAME = "Toxal Thermal"
 
 
 def find_runner(explicit):
@@ -108,7 +111,7 @@ class Window(QMainWindow):
         self.export_action.setEnabled(idle and self.view.canvas.field is not None)
         self.activity.setVisible(not idle)
         name = self.path.name if self.path else "Untitled"
-        self.setWindowTitle(f"{name}{' *' if self.dirty else ''} — NOVA Thermal")
+        self.setWindowTitle(f"{name}{' *' if self.dirty else ''} — {DISPLAY_NAME}")
 
     def _clear_result(self):
         self.view.set_field(None)
@@ -336,14 +339,20 @@ class Window(QMainWindow):
         event.accept()
 
 
+def configure_application(app):
+    # Keep the QSettings identity so existing solver paths and preferences survive.
+    app.setOrganizationName("NOVA Multiphysics")
+    app.setApplicationName("NOVA Thermal")
+    app.setApplicationDisplayName(DISPLAY_NAME)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="NOVA Thermal desktop project editor")
+    parser = argparse.ArgumentParser(description=f"{DISPLAY_NAME} desktop project editor")
     parser.add_argument("project", nargs="?", type=Path)
     parser.add_argument("--runner", help="Path to the installed nova-run executable")
     args = parser.parse_args()
     app = QApplication(sys.argv[:1])
-    app.setOrganizationName("NOVA Multiphysics")
-    app.setApplicationName("NOVA Thermal")
+    configure_application(app)
     window = Window(args.runner)
     window.show()
     if args.project:

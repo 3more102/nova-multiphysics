@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(NOVA_Multiphysics
     VERSION 0.8.0
-    DESCRIPTION "Independent multiphysics simulation platform"
+    DESCRIPTION "Toxal independent multiphysics simulation platform"
     LANGUAGES CXX
 )
 
@@ -38,7 +38,9 @@ add_library(nova_core
     src/physics/photothermal_3d.cpp
     src/physics/thermo_optic_3d.cpp
     src/physics/maxwell_cavity_3d.cpp
+    src/physics/maxwell_cavity_sparse_3d.cpp
     src/linalg/symmetric_eigen.cpp
+    src/linalg/sparse_symmetric_eigen.cpp
     src/fem/h1_space_3d.cpp
     src/fem/conductivity_3d.cpp
     src/fem/constrained_diffusion.cpp
@@ -56,6 +58,7 @@ add_library(nova_core
     src/physics/linear_elasticity_3d.cpp
     src/physics/optics.cpp
     src/physics/optical_helmholtz_1d.cpp
+    src/physics/waveguide_modes_2d.cpp
     src/physics/electrostatics_3d.cpp
     src/physics/electrothermal_3d.cpp
     src/physics/nonlinear_electrothermal_3d.cpp
@@ -118,6 +121,16 @@ nova_enable_warnings(nova-run)
 nova_assert_unique_target_sources(nova-run)
 
 if(NOVA_BUILD_EXAMPLES)
+    add_executable(nova_coherent_two_port examples/coherent_two_port/main.cpp)
+    target_link_libraries(nova_coherent_two_port PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_coherent_two_port)
+    nova_assert_unique_target_sources(nova_coherent_two_port)
+
+    add_executable(nova_planar_photothermal examples/planar_photothermal/main.cpp)
+    target_link_libraries(nova_planar_photothermal PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_planar_photothermal)
+    nova_assert_unique_target_sources(nova_planar_photothermal)
+
     add_executable(nova_poisson_1d examples/poisson_1d/main.cpp)
     target_link_libraries(nova_poisson_1d PRIVATE NOVA::Core)
     nova_enable_warnings(nova_poisson_1d)
@@ -169,6 +182,14 @@ if(NOVA_BUILD_EXAMPLES)
     add_executable(nova_nonlinear_diffusion_1d examples/nonlinear_diffusion_1d/main.cpp)
     target_link_libraries(nova_nonlinear_diffusion_1d PRIVATE NOVA::Core)
     nova_enable_warnings(nova_nonlinear_diffusion_1d)
+
+    add_executable(nova_waveguide_modes_2d examples/waveguide_modes_2d/main.cpp)
+    target_link_libraries(nova_waveguide_modes_2d PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_waveguide_modes_2d)
+
+    add_executable(nova_maxwell_cavity_sparse_3d examples/maxwell_cavity_sparse_3d/main.cpp)
+    target_link_libraries(nova_maxwell_cavity_sparse_3d PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_maxwell_cavity_sparse_3d)
 endif()
 
 if(NOVA_BUILD_TESTS)
@@ -181,6 +202,7 @@ if(NOVA_BUILD_TESTS)
         tests/test_incomplete_cholesky.cpp
         tests/test_bicgstab.cpp
         tests/test_gmres.cpp
+        tests/test_sparse_symmetric_eigen.cpp
         tests/test_newton_solver.cpp
         tests/test_poisson_1d.cpp
         tests/test_diffusion_2d.cpp
@@ -191,6 +213,8 @@ if(NOVA_BUILD_TESTS)
         tests/test_thermo_optic_3d.cpp
         tests/test_maxwell_power_audit_3d.cpp
         tests/test_maxwell_cavity_3d.cpp
+        tests/test_maxwell_cavity_sparse_3d.cpp
+        tests/test_waveguide_modes_2d.cpp
         tests/test_diffusion_3d.cpp
         tests/test_cell_conduction_3d.cpp
         tests/test_p1_flux_3d.cpp
@@ -227,6 +251,7 @@ if(NOVA_BUILD_TESTS)
         tests/test_mesh_topology_2d.cpp
         tests/test_mesh_refinement_2d.cpp
         tests/test_mesh_refinement_3d.cpp
+        tests/test_adaptive_refinement_multicycle_3d.cpp
         tests/test_nonlinear_diffusion_1d.cpp
         tests/test_h1_space_2d.cpp
     )
@@ -264,6 +289,25 @@ if(NOVA_BUILD_TESTS)
     nova_enable_warnings(nova_optical_oblique_helmholtz_1d_tests)
     nova_assert_unique_target_sources(nova_optical_oblique_helmholtz_1d_tests)
     add_test(NAME nova_optical_oblique_helmholtz_1d_tests COMMAND nova_optical_oblique_helmholtz_1d_tests)
+
+    add_executable(nova_coherent_two_port_tests tests/test_coherent_two_port.cpp)
+    target_link_libraries(nova_coherent_two_port_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_coherent_two_port_tests)
+    nova_assert_unique_target_sources(nova_coherent_two_port_tests)
+    add_test(NAME nova_coherent_two_port_tests COMMAND nova_coherent_two_port_tests)
+
+    add_executable(nova_photothermal_1d_tests tests/test_photothermal_1d.cpp)
+    target_link_libraries(nova_photothermal_1d_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_photothermal_1d_tests)
+    nova_assert_unique_target_sources(nova_photothermal_1d_tests)
+    add_test(NAME nova_photothermal_1d_tests COMMAND nova_photothermal_1d_tests)
+
+    add_executable(nova_helmholtz_power_audit_tests tests/test_helmholtz_power_audit.cpp)
+    target_link_libraries(nova_helmholtz_power_audit_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_helmholtz_power_audit_tests)
+    nova_assert_unique_target_sources(nova_helmholtz_power_audit_tests)
+    add_test(NAME nova_helmholtz_power_audit_tests COMMAND nova_helmholtz_power_audit_tests)
+
     # Positive and negative configure tests verify the source-duplication guard.
     add_test(NAME nova_source_guard_accepts_unique COMMAND "${CMAKE_COMMAND}"
         -S "${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/source_guard_fixture"
@@ -273,7 +317,17 @@ if(NOVA_BUILD_TESTS)
         -B "${CMAKE_CURRENT_BINARY_DIR}/source_guard_negative" -DGUARD_DUPLICATE=ON)
     set_tests_properties(nova_source_guard_rejects_duplicate PROPERTIES WILL_FAIL TRUE)
     if(NOVA_BUILD_EXAMPLES)
+        add_test(NAME nova_coherent_two_port_te_demo COMMAND nova_coherent_two_port te)
+        add_test(NAME nova_coherent_two_port_tm_demo COMMAND nova_coherent_two_port tm)
+        add_test(NAME nova_planar_photothermal_demo COMMAND nova_planar_photothermal)
+        add_test(NAME nova_planar_photothermal_zero_irradiance COMMAND nova_planar_photothermal 0)
         add_test(NAME nova_diffusion_3d_smoke COMMAND nova_diffusion_3d)
+        add_test(NAME nova_waveguide_modes_2d_smoke COMMAND nova_waveguide_modes_2d)
+        set_tests_properties(nova_waveguide_modes_2d_smoke PROPERTIES
+            PASS_REGULAR_EXPRESSION "NOVA 2D scalar waveguide eigenmode reference")
+        add_test(NAME nova_maxwell_cavity_sparse_3d_smoke COMMAND nova_maxwell_cavity_sparse_3d)
+        set_tests_properties(nova_maxwell_cavity_sparse_3d_smoke PROPERTIES
+            PASS_REGULAR_EXPRESSION "NOVA sparse PEC cavity shift-invert")
         add_test(NAME nova_adaptive_diffusion_3d_smoke COMMAND nova_adaptive_diffusion_3d)
         set_tests_properties(nova_adaptive_diffusion_3d_smoke PROPERTIES
             PASS_REGULAR_EXPRESSION "NOVA adaptive 3D diffusion demonstration")
@@ -405,7 +459,8 @@ if(NOVA_BUILD_EXAMPLES)
         nova_poisson_1d nova_diffusion_2d nova_diffusion_3d
         nova_adaptive_diffusion_3d nova_gmsh_diffusion_3d nova_transient_heat_3d
         nova_gmsh_transient_heat_3d nova_electrostatics_3d nova_electrothermal_3d nova_transient_heat_2d nova_transient_flux_2d
-        nova_adaptive_heat_2d nova_nonlinear_diffusion_1d)
+        nova_adaptive_heat_2d nova_nonlinear_diffusion_1d nova_waveguide_modes_2d
+        nova_maxwell_cavity_sparse_3d)
         nova_assert_unique_target_sources(${example})
     endforeach()
 endif()

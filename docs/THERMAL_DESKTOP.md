@@ -1,10 +1,10 @@
-# NOVA Thermal desktop
+# Toxal Thermal desktop
 
 The desktop edits native schema-1 isotropic and schema-2 constant-anisotropic thermal box projects. It uses Qt 6 for the controls and the installed `nova-run` process for project validation, canonical persistence, mesh generation, solving and VTK creation.
 
 ## Development installation
 
-Build and install the NOVA C++ SDK from this revision. In a Python 3.10+ virtual environment, install the optional desktop client. The regression configuration uses Python 3.12 and PySide6 Essentials 6.8.3.
+Build and install the Toxal C++ SDK from this revision. In a Python 3.10+ virtual environment, install the optional desktop client. The regression configuration uses Python 3.12 and PySide6 Essentials 6.8.3.
 
 ~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

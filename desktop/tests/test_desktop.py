@@ -12,7 +12,7 @@ from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QToolBar
 
-from nova_desktop.app import Window
+from nova_desktop.app import Window, configure_application
 from nova_desktop.field import NodalField
 
 
@@ -20,6 +20,7 @@ class DesktopWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        configure_application(cls.app)
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
@@ -60,6 +61,12 @@ class DesktopWorkflow(unittest.TestCase):
         finally:
             timer.stop()
             self.win.study_finished.disconnect(done)
+
+    def test_product_branding_preserves_settings_identity(self):
+        self.assertTrue(self.win.windowTitle().endswith("Toxal Thermal"))
+        self.assertEqual(self.app.applicationDisplayName(), "Toxal Thermal")
+        self.assertEqual(self.app.organizationName(), "NOVA Multiphysics")
+        self.assertEqual(self.app.applicationName(), "NOVA Thermal")
 
     def test_create_save_reopen_solve_probe_and_export(self):
         project = self.directory / "قياس thermal model.nova"
