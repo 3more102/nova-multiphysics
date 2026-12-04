@@ -272,7 +272,8 @@ NOVA_TEST(thermo_optic_rejects_nonpositive_material_closure_tolerance) {
 }
 
 
-NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
+namespace {
+void check_affine_heterogeneous_patch(bool allow_feedback) {
     const auto box = make_box_mesh_3d(0,1,0,1,0,1,2,2,2);
     Photothermal3DProblem base;
     base.thermal.mesh = box.mesh;
@@ -289,8 +290,12 @@ NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
     };
     for (std::size_t node = 0; node < box.mesh.nodes.size(); ++node) {
         const auto& p = box.mesh.nodes[node];
-        base.thermal.dirichlet_constraints.push_back(
-            {node, temperature(p.x, p.y, p.z)});
+        const bool boundary = p.x == 0.0 || p.x == 1.0 ||
+            p.y == 0.0 || p.y == 1.0 || p.z == 0.0 || p.z == 1.0;
+        if (!allow_feedback || boundary) {
+            base.thermal.dirichlet_constraints.push_back(
+                {node, temperature(p.x, p.y, p.z)});
+        }
     }
 
     ThermoOptic3DProblem problem;
@@ -320,6 +325,11 @@ NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
         base.optical_cell_sources.push_back(source);
         const double q = 0.5*k0*c*eps0*epsilon.imag()*amplitude*amplitude;
         expected_density.push_back(q);
+        if (allow_feedback) {
+            // At the manufactured solution this sink cancels optical heating,
+            // leaving the affine temperature harmonic in the interior.
+            base.thermal.cell_source.push_back(-q);
+        }
         // Independent determinant of the three vertex differences.
         const auto& ids = box.mesh.elements[cell];
         const auto& p0 = box.mesh.nodes[ids[0]];
@@ -335,20 +345,32 @@ NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
     }
     problem.photothermal = base;
     problem.reference_temperature_kelvin = 300.0;
-    problem.relaxation_factor = 1.0;
+    problem.relaxation_factor = allow_feedback ? 0.7 : 1.0;
     problem.temperature_tolerance_kelvin = 1e-10;
     problem.relative_absorbed_power_tolerance = 1e-10;
-    problem.max_iterations = 4;
+    problem.max_iterations = allow_feedback ? 80 : 4;
     const auto result = solve_thermo_optic_3d(problem, accurate_optical_options());
 
     NOVA_REQUIRE(result.converged);
-    NOVA_REQUIRE(result.history.size() == 2);
+    if (allow_feedback) {
+        NOVA_REQUIRE(result.history.size() > 2);
+        // The initial heat-only solution differs measurably from the coupled one.
+        NOVA_REQUIRE(result.history.front().max_temperature_residual_kelvin > 1e-3);
+        NOVA_REQUIRE(result.history.back().max_temperature_residual_kelvin <=
+                     problem.temperature_tolerance_kelvin);
+        NOVA_REQUIRE(result.history.back().max_permittivity_residual <=
+                     problem.permittivity_tolerance);
+    } else {
+        NOVA_REQUIRE(result.history.size() == 2);
+    }
     NOVA_REQUIRE(result.optical_materials.size() == n);
     NOVA_REQUIRE(result.photothermal.absorbed_power_density.size() == n);
     NOVA_REQUIRE_NEAR(result.photothermal.total_absorbed_power_watts, expected_total, 1e-7);
-    NOVA_REQUIRE_NEAR(result.photothermal.thermal_balance.generated_heat, expected_total, 1e-7);
+    const double expected_net_heat = allow_feedback ? 0.0 : expected_total;
+    NOVA_REQUIRE_NEAR(result.photothermal.thermal_balance.generated_heat,
+                      expected_net_heat, 1e-7);
     NOVA_REQUIRE_NEAR(result.photothermal.thermal_balance.constraint_outward_heat,
-                      expected_total, 1e-6);
+                      expected_net_heat, 1e-6);
     NOVA_REQUIRE_NEAR(result.photothermal.thermal_balance.signed_balance_defect, 0.0, 1e-6);
     NOVA_REQUIRE(result.photothermal.thermal_solution.values.size() == box.mesh.nodes.size());
     for (std::size_t node = 0; node < box.mesh.nodes.size(); ++node) {
@@ -366,4 +388,13 @@ NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
         NOVA_REQUIRE(problem.photothermal.optical_materials[cell].relative_permittivity ==
                      base.optical_materials[cell].relative_permittivity);
     }
+}
+} // namespace
+
+NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
+    check_affine_heterogeneous_patch(false);
+}
+
+NOVA_TEST(thermo_optic_heterogeneous_two_way_feedback_matches_manufactured_field) {
+    check_affine_heterogeneous_patch(true);
 }

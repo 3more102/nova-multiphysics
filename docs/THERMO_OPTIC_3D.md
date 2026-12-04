@@ -62,3 +62,16 @@ material mapping and the evaluation of a nonconstant P1 temperature.
 All temperatures are prescribed to isolate constitutive and conservative
 transfer correctness; this is not a free-temperature equilibrium or
 a validation of interface transmission for a general incident field.
+
+### Two-way equilibrium with a free interior temperature
+
+A second version prescribes the same affine temperature only on the cube
+boundary, leaving the interior vertex free. A manufactured heat sink in each
+cell cancels that cell's independently computed optical heating at equilibrium,
+so the affine field solves the interior conduction equation. During iteration
+the optical heating is not prescribed: the solver recomputes it from the
+temperature-dependent Maxwell solution. The first heat-only state differs
+measurably from the target. The regression checks the converged interior
+temperature, each material and absorption value, the constitutive defect,
+and zero net heat input and energy imbalance. This is a discrete manufactured
+reference, not an experimental material-interface benchmark.
