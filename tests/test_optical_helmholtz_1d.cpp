@@ -5,6 +5,7 @@
 #include <iostream>
 #include <numbers>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -209,6 +210,75 @@ void oblique_tm_matched_layer_reference() {
             "TE and TM electric reflections agree at normal incidence");
 }
 
+void critical_interior_matched_layer_reference() {
+    constexpr double pi = std::numbers::pi_v<double>;
+    constexpr double ni = 1.4, nt = 1.22, angle = 0.64, sigma = 1.6;
+    constexpr double slab = 0.44, layer = 0.56;
+    constexpr unsigned power = 4;
+    const double beta = ni * std::sin(angle);
+    const double cutoff = beta * beta;
+    require(nt * nt > cutoff, "critical interior fixture has a propagating exit");
+
+    for (const bool tm : {false, true}) {
+        for (const double delta : {-0.002, -1e-9, 0.0, 1e-9, 0.002}) {
+            const Complex slab_eps{cutoff + delta, 0.0};
+            // Exact backward transfer of [field, a*d(field)/ds]. Writing the
+            // sine term as length*sinc(q*length) gives the finite triangular
+            // limit at q^2=0 instead of dividing by the normal wave number.
+            Complex field = tm ? Complex{1.0, 0.0} : Complex{};
+            Complex flux = tm ? Complex{} : Complex{1.0, 0.0};
+            const auto transfer = [&](Complex eps, Complex normalized_length) {
+                const auto a = tm ? 1.0/eps : Complex{1.0, 0.0};
+                const auto q2 = eps - cutoff;
+                const auto z = std::sqrt(q2) * normalized_length;
+                const auto sinc = z == Complex{} ? Complex{1.0, 0.0} : std::sin(z)/z;
+                const auto c = std::cos(z);
+                const auto left_field = c*field - normalized_length*sinc*flux/a;
+                flux = a*q2*normalized_length*sinc*field + c*flux;
+                field = left_field;
+            };
+            transfer(nt*nt, (2.0*pi) * Complex{layer, layer*sigma/(power+1)});
+            transfer(slab_eps, (2.0*pi)*slab);
+            const Complex impedance{0.0, tm ? std::cos(angle)/ni : ni*std::cos(angle)};
+            const auto expected = (tm ? -1.0 : 1.0) *
+                (field - flux/impedance) / (field + flux/impedance);
+
+            const auto fem = [&](std::size_t cells) {
+                std::vector<double> nodes(2*cells+1);
+                for (std::size_t j = 0; j <= cells; ++j) {
+                    const double t = static_cast<double>(j)/static_cast<double>(cells);
+                    nodes[j] = wavelength*slab*t;
+                    if (j != 0)
+                        nodes[cells+j] = wavelength*(slab+layer*t);
+                }
+                const std::vector<Complex> materials(cells, slab_eps);
+                if (tm) {
+                    const auto result = solve_tm_oblique_matched_layer_1d(
+                        wavelength, ni, nt, angle, nodes, materials, cells, sigma, power);
+                    return std::pair{result.reflection, result.scaled_magnetic_field};
+                }
+                const auto result = solve_te_oblique_matched_layer_1d(
+                    wavelength, ni, nt, angle, nodes, materials, cells, sigma, power);
+                return std::pair{result.reflection, result.electric_field};
+            };
+            const auto coarse = fem(36);
+            const auto fine = fem(144);
+            const double error = std::abs(fine.first - expected);
+            require(error < 3e-4, "interior cutoff reflection matches finite transfer");
+            require(error < std::abs(coarse.first - expected) / 11.0,
+                    "interior cutoff reflection converges under refinement");
+            if (delta == 0.0) {
+                const auto a = fine.second.front(), b = fine.second[144];
+                require(std::abs(b - a) > 1e-3, "critical slab has a nontrivial linear field");
+                for (std::size_t j = 0; j <= 144; ++j)
+                    require(std::abs(fine.second[j] - (a + (b-a) *
+                            (static_cast<double>(j)/144.0))) < 2e-10,
+                            "exactly critical physical slab has an affine field");
+            }
+        }
+    }
+}
+
 void graded_multilayer_reference() {
     // Independent exact propagation of [E,dE/ds], s=k0*x, rather than
     // the scattering cascade used by the existing single-slab tests.
@@ -286,6 +356,7 @@ int main() {
         matched_layer_reference();
         oblique_te_matched_layer_reference();
         oblique_tm_matched_layer_reference();
+        critical_interior_matched_layer_reference();
         graded_multilayer_reference();
         const Complex exact = std::exp(Complex{0,2*std::numbers::pi_v<double>*0.73});
         const auto coarse=slab(40,1.0,0.73*wavelength);
