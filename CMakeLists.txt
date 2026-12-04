@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(NOVA_Multiphysics
     VERSION 0.8.0
-    DESCRIPTION "Independent multiphysics simulation platform"
+    DESCRIPTION "Toxal independent multiphysics simulation platform"
     LANGUAGES CXX
 )
 
@@ -121,6 +121,16 @@ nova_enable_warnings(nova-run)
 nova_assert_unique_target_sources(nova-run)
 
 if(NOVA_BUILD_EXAMPLES)
+    add_executable(nova_coherent_two_port examples/coherent_two_port/main.cpp)
+    target_link_libraries(nova_coherent_two_port PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_coherent_two_port)
+    nova_assert_unique_target_sources(nova_coherent_two_port)
+
+    add_executable(nova_planar_photothermal examples/planar_photothermal/main.cpp)
+    target_link_libraries(nova_planar_photothermal PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_planar_photothermal)
+    nova_assert_unique_target_sources(nova_planar_photothermal)
+
     add_executable(nova_poisson_1d examples/poisson_1d/main.cpp)
     target_link_libraries(nova_poisson_1d PRIVATE NOVA::Core)
     nova_enable_warnings(nova_poisson_1d)
@@ -241,6 +251,7 @@ if(NOVA_BUILD_TESTS)
         tests/test_mesh_topology_2d.cpp
         tests/test_mesh_refinement_2d.cpp
         tests/test_mesh_refinement_3d.cpp
+        tests/test_adaptive_refinement_multicycle_3d.cpp
         tests/test_nonlinear_diffusion_1d.cpp
         tests/test_h1_space_2d.cpp
     )
@@ -258,6 +269,9 @@ if(NOVA_BUILD_TESTS)
         add_test(NAME nova_thermal_project_cube
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/verification/verify_thermal_project.py"
             cube "$<TARGET_FILE:nova-run>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/projects/internally_heated_cube.nova")
+        add_test(NAME nova_thermal_project_anisotropic
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/verification/verify_thermal_project.py"
+            anisotropic "$<TARGET_FILE:nova-run>" "${CMAKE_CURRENT_SOURCE_DIR}/examples/projects/anisotropic_wall.nova")
     endif()
     add_executable(nova_optics_reference_tests tests/test_optics_reference.cpp)
     target_link_libraries(nova_optics_reference_tests PRIVATE NOVA::Core)
@@ -275,6 +289,25 @@ if(NOVA_BUILD_TESTS)
     nova_enable_warnings(nova_optical_oblique_helmholtz_1d_tests)
     nova_assert_unique_target_sources(nova_optical_oblique_helmholtz_1d_tests)
     add_test(NAME nova_optical_oblique_helmholtz_1d_tests COMMAND nova_optical_oblique_helmholtz_1d_tests)
+
+    add_executable(nova_coherent_two_port_tests tests/test_coherent_two_port.cpp)
+    target_link_libraries(nova_coherent_two_port_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_coherent_two_port_tests)
+    nova_assert_unique_target_sources(nova_coherent_two_port_tests)
+    add_test(NAME nova_coherent_two_port_tests COMMAND nova_coherent_two_port_tests)
+
+    add_executable(nova_photothermal_1d_tests tests/test_photothermal_1d.cpp)
+    target_link_libraries(nova_photothermal_1d_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_photothermal_1d_tests)
+    nova_assert_unique_target_sources(nova_photothermal_1d_tests)
+    add_test(NAME nova_photothermal_1d_tests COMMAND nova_photothermal_1d_tests)
+
+    add_executable(nova_helmholtz_power_audit_tests tests/test_helmholtz_power_audit.cpp)
+    target_link_libraries(nova_helmholtz_power_audit_tests PRIVATE NOVA::Core)
+    nova_enable_warnings(nova_helmholtz_power_audit_tests)
+    nova_assert_unique_target_sources(nova_helmholtz_power_audit_tests)
+    add_test(NAME nova_helmholtz_power_audit_tests COMMAND nova_helmholtz_power_audit_tests)
+
     # Positive and negative configure tests verify the source-duplication guard.
     add_test(NAME nova_source_guard_accepts_unique COMMAND "${CMAKE_COMMAND}"
         -S "${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/source_guard_fixture"
@@ -284,6 +317,10 @@ if(NOVA_BUILD_TESTS)
         -B "${CMAKE_CURRENT_BINARY_DIR}/source_guard_negative" -DGUARD_DUPLICATE=ON)
     set_tests_properties(nova_source_guard_rejects_duplicate PROPERTIES WILL_FAIL TRUE)
     if(NOVA_BUILD_EXAMPLES)
+        add_test(NAME nova_coherent_two_port_te_demo COMMAND nova_coherent_two_port te)
+        add_test(NAME nova_coherent_two_port_tm_demo COMMAND nova_coherent_two_port tm)
+        add_test(NAME nova_planar_photothermal_demo COMMAND nova_planar_photothermal)
+        add_test(NAME nova_planar_photothermal_zero_irradiance COMMAND nova_planar_photothermal 0)
         add_test(NAME nova_diffusion_3d_smoke COMMAND nova_diffusion_3d)
         add_test(NAME nova_waveguide_modes_2d_smoke COMMAND nova_waveguide_modes_2d)
         set_tests_properties(nova_waveguide_modes_2d_smoke PROPERTIES
@@ -422,7 +459,8 @@ if(NOVA_BUILD_EXAMPLES)
         nova_poisson_1d nova_diffusion_2d nova_diffusion_3d
         nova_adaptive_diffusion_3d nova_gmsh_diffusion_3d nova_transient_heat_3d
         nova_gmsh_transient_heat_3d nova_electrostatics_3d nova_electrothermal_3d nova_transient_heat_2d nova_transient_flux_2d
-        nova_adaptive_heat_2d nova_nonlinear_diffusion_1d nova_waveguide_modes_2d)
+        nova_adaptive_heat_2d nova_nonlinear_diffusion_1d nova_waveguide_modes_2d
+        nova_maxwell_cavity_sparse_3d)
         nova_assert_unique_target_sources(${example})
     endforeach()
 endif()
@@ -433,6 +471,7 @@ set(NOVA_INSTALL_CMAKE_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/NOVA")
 
 install(TARGETS nova-run EXPORT NOVATargets RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(FILES examples/projects/convecting_wall.nova examples/projects/internally_heated_cube.nova
+    examples/projects/anisotropic_wall.nova
     DESTINATION "${CMAKE_INSTALL_DATADIR}/nova/projects")
 
 install(TARGETS nova_core EXPORT NOVATargets
