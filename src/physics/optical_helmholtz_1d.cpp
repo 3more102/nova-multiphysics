@@ -102,12 +102,18 @@ Helmholtz1DResult solve_helmholtz_1d(double wavelength, double ni, double nt,
 }
 
 namespace {
-MatchedLayer1DResult solve_matched_layer(
-    double wavelength, double incident_normal, double exit_normal_sq,
-    double tangential_sq, std::span<const double> nodes, std::span<const C> eps,
+struct MatchedLayerFields {
+    std::vector<C> field;
+    C scalar_reflection;
+    double reflectance;
+};
+
+MatchedLayerFields solve_matched_layer(
+    double wavelength, double incident_admittance, double exit_normal_sq,
+    double exit_permittivity, double tangential_sq, bool tm, std::span<const double> nodes, std::span<const C> eps,
     std::size_t start, double max_stretch_imag, unsigned grading_power) {
     positive(wavelength);
-    positive(incident_normal);
+    positive(incident_admittance);
     positive(exit_normal_sq);
     if (nodes.size() < 3 || start == 0 || start >= nodes.size()-1 ||
         !std::isfinite(max_stretch_imag) || max_stretch_imag < 0.0 ||
@@ -119,10 +125,12 @@ MatchedLayer1DResult solve_matched_layer(
     positive(k);
     positive(layer_length);
 
-    // The last (Dirichlet) node is excluded from the solve.
-    const auto count = nodes.size() - 1;
+    // TE eliminates the zero-field wall node. TM retains it: the PEC
+    // condition on H is zero flux and is natural in the weak formulation.
+    const auto cells = nodes.size() - 1;
+    const auto count = tm ? nodes.size() : cells;
     std::vector<C> diag(count), off(count-1), rhs(count);
-    for (std::size_t j = 0; j < count; ++j) {
+    for (std::size_t j = 0; j < cells; ++j) {
         const double h = k * (nodes[j+1] - nodes[j]);
         positive(h);
         C stretch{1.0, 0.0};
@@ -138,10 +146,12 @@ MatchedLayer1DResult solve_matched_layer(
         }
         const C stretched_h = stretch * h;
         check(stretched_h);
-        const C stiffness = 1.0 / stretched_h;
-        const C coefficient = j < start && !eps.empty() ? eps[j] - tangential_sq :
-                                                          C{exit_normal_sq, 0.0};
-        const C mass = coefficient * (stretched_h / 6.0);
+        const bool physical = j < start && !eps.empty();
+        const C inverse_eps = tm ? 1.0 / (physical ? eps[j] : C{exit_permittivity, 0.0})
+                                 : C{1.0, 0.0};
+        const C stiffness = inverse_eps / stretched_h;
+        const C normal_sq = physical ? eps[j] - tangential_sq : C{exit_normal_sq, 0.0};
+        const C mass = (inverse_eps * normal_sq) * (stretched_h / 6.0);
         const C diagonal = stiffness - 2.0 * mass;
         diag[j] += diagonal;
         check(diag[j]);
@@ -152,8 +162,8 @@ MatchedLayer1DResult solve_matched_layer(
             check(off[j]);
         }
     }
-    diag.front() -= I * incident_normal;
-    rhs.front() = -2.0 * I * incident_normal;
+    diag.front() -= I * incident_admittance;
+    rhs.front() = -2.0 * I * incident_admittance;
     check(diag.front());
     check(rhs.front());
     auto field = solve(off, diag, off, std::move(rhs));
@@ -161,44 +171,65 @@ MatchedLayer1DResult solve_matched_layer(
     const double reflectance = std::norm(reflection);
     if (!std::isfinite(reflectance))
         throw std::overflow_error("nonfinite 1D matched layer reflectance");
-    field.push_back(C{});
+    if (!tm) field.push_back(C{});
     return {std::move(field), reflection, reflectance};
 }
 
-} // namespace
-
-MatchedLayer1DResult solve_matched_layer_1d(
-    double wavelength, double index, std::span<const double> nodes,
-    std::size_t start, double sigma, unsigned grading_power) {
-    return solve_matched_layer(wavelength, index, index * index, 0.0,
-                               nodes, {}, start, sigma, grading_power);
-}
-
-MatchedLayer1DResult solve_te_oblique_matched_layer_1d(
-    double wavelength, double ni, double nt, double angle,
+MatchedLayerFields solve_oblique_matched_layer(
+    double wavelength, double ni, double nt, double angle, bool tm,
     std::span<const double> nodes, std::span<const C> eps,
     std::size_t start, double sigma, unsigned grading_power) {
     positive(ni);
     positive(nt);
     if (!std::isfinite(angle) || angle < 0.0 ||
         angle >= std::numbers::pi_v<double> / 2 || eps.size() != start)
-        throw std::invalid_argument("invalid TE incidence angle or physical cell count");
+        throw std::invalid_argument(tm ? "invalid TM incidence angle or physical cell count" :
+                                         "invalid TE incidence angle or physical cell count");
     for (const C e : eps) {
-        if (!finite(e) || e.imag() < 0.0)
-            throw std::invalid_argument("invalid passive TE cell permittivity");
+        if (!finite(e) || e.imag() < 0.0 || (tm && e == C{}))
+            throw std::invalid_argument(tm ? "invalid passive TM cell permittivity" :
+                                             "invalid passive TE cell permittivity");
     }
     const double transverse = ni * std::sin(angle);
     const double transverse_sq = transverse * transverse;
     const double exit_sq = nt * nt;
     const double normal_sq = exit_sq - transverse_sq;
-    // Near the critical angle subtraction can leave a small positive roundoff
-    // even for a mathematically critical input. Keep that ill-conditioned
-    // case out of the propagating-only reference.
+    // Near critical incidence, roundoff can leave a small spurious positive
+    // difference. Keep this ill-conditioned case out of the reference.
     if (!std::isfinite(normal_sq) || normal_sq <=
         8.0 * std::numeric_limits<double>::epsilon() * exit_sq)
-        throw std::invalid_argument("TE matched layer requires a propagating exit");
-    return solve_matched_layer(wavelength, ni * std::cos(angle), normal_sq,
-                               transverse_sq, nodes, eps, start, sigma, grading_power);
+        throw std::invalid_argument(tm ? "TM matched layer requires a propagating exit" :
+                                         "TE matched layer requires a propagating exit");
+    const double incident = tm ? std::cos(angle) / ni : ni * std::cos(angle);
+    return solve_matched_layer(wavelength, incident, normal_sq, exit_sq,
+                               transverse_sq, tm, nodes, eps, start, sigma, grading_power);
+}
+} // namespace
+
+MatchedLayer1DResult solve_matched_layer_1d(
+    double wavelength, double index, std::span<const double> nodes,
+    std::size_t start, double sigma, unsigned grading_power) {
+    auto result = solve_matched_layer(wavelength, index, index * index, index * index,
+                                      0.0, false, nodes, {}, start, sigma, grading_power);
+    return {std::move(result.field), result.scalar_reflection, result.reflectance};
+}
+
+MatchedLayer1DResult solve_te_oblique_matched_layer_1d(
+    double wavelength, double ni, double nt, double angle,
+    std::span<const double> nodes, std::span<const C> eps,
+    std::size_t start, double sigma, unsigned grading_power) {
+    auto result = solve_oblique_matched_layer(wavelength, ni, nt, angle, false,
+                                               nodes, eps, start, sigma, grading_power);
+    return {std::move(result.field), result.scalar_reflection, result.reflectance};
+}
+
+TmMatchedLayer1DResult solve_tm_oblique_matched_layer_1d(
+    double wavelength, double ni, double nt, double angle,
+    std::span<const double> nodes, std::span<const C> eps,
+    std::size_t start, double sigma, unsigned grading_power) {
+    auto result = solve_oblique_matched_layer(wavelength, ni, nt, angle, true,
+                                               nodes, eps, start, sigma, grading_power);
+    return {std::move(result.field), -result.scalar_reflection, result.reflectance};
 }
 
 ObliqueHelmholtz1DResult solve_oblique_helmholtz_1d(

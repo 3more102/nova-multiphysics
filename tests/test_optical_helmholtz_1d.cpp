@@ -126,6 +126,89 @@ void oblique_te_matched_layer_reference() {
     }
 }
 
+void oblique_tm_matched_layer_reference() {
+    constexpr double pi = std::numbers::pi_v<double>;
+    constexpr double ni = 1.38, nt = 1.16, angle = 0.52, sigma = 1.8;
+    constexpr double first = 0.24, second = 0.35, layer = 0.41;
+    const std::array<Complex, 2> eps{{{2.96, 0.09}, {1.41, 0.0}}};
+
+    const auto run = [&](std::size_t cells, double theta,
+                         const std::array<Complex, 2>& media) {
+        std::vector<double> nodes{0.0};
+        std::vector<Complex> materials;
+        double left = 0.0;
+        const std::array widths{first, second, layer};
+        for (std::size_t block = 0; block < widths.size(); ++block) {
+            for (std::size_t cell = 1; cell <= cells; ++cell) {
+                nodes.push_back(wavelength * (left + widths[block] *
+                    (static_cast<double>(cell) / static_cast<double>(cells))));
+                if (block < media.size()) materials.push_back(media[block]);
+            }
+            left += widths[block];
+        }
+        return solve_tm_oblique_matched_layer_1d(wavelength, ni, nt, theta,
+            nodes, materials, 2 * cells, sigma);
+    };
+
+    // Exact state [H, (dH/ds)/epsilon], propagated backward from the
+    // conducting wall. A nonzero wall H and zero electric field impose
+    // zero flux, not the TE condition H=0.
+    const double beta = ni * std::sin(angle);
+    Complex magnetic{1.0, 0.0}, flux{};
+    const auto transfer = [&](Complex e, Complex thickness) {
+        const auto q = std::sqrt(e - beta*beta);
+        const auto admittance = q / e;
+        const auto phase = (2.0*pi) * q * thickness;
+        const auto c = std::cos(phase), ss = std::sin(phase);
+        const auto left_h = c * magnetic - ss * flux / admittance;
+        flux = admittance * ss * magnetic + c * flux;
+        magnetic = left_h;
+    };
+    transfer(nt*nt, {layer, layer*sigma/4.0});
+    transfer(eps[1], second);
+    transfer(eps[0], first);
+    const Complex incident_impedance{0.0, std::cos(angle)/ni};
+    const Complex expected_e_reflection = -(magnetic - flux/incident_impedance) /
+                                           (magnetic + flux/incident_impedance);
+    const auto coarse = run(30, angle, eps);
+    const auto fine = run(120, angle, eps);
+    require(std::abs(fine.scaled_magnetic_field.back()) > 1e-3,
+            "TM PEC wall retains a nonzero magnetic field");
+    require(std::abs(fine.reflection - expected_e_reflection) < 2e-4,
+            "oblique TM electric reflection matches exact transfer");
+    require(std::abs(fine.reflection - expected_e_reflection) <
+            std::abs(coarse.reflection - expected_e_reflection) / 11.0,
+            "oblique TM complex reflection converges under refinement");
+    require(std::abs(fine.reflectance - std::norm(fine.reflection)) < 1e-15,
+            "TM reflectance uses electric reflection magnitude");
+
+    for (const double excluded_angle : {std::asin(nt/ni), std::asin(nt/ni) + 0.04}) {
+        bool rejected = false;
+        try { (void)run(30, excluded_angle, eps); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "TM matched layer rejects critical and evanescent exits");
+    }
+    auto zero = eps;
+    zero[0] = {};
+    bool rejected = false;
+    try { (void)run(30, angle, zero); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    require(rejected, "TM matched layer rejects zero physical permittivity");
+
+    // For the same physical PEC at normal incidence, the electric reflection
+    // is polarization independent, despite distinct scalar wall conditions.
+    constexpr std::size_t cells = 256;
+    const std::vector<Complex> uniform(cells/2, Complex{1.0, 0.0});
+    std::vector<double> nodes(cells+1);
+    for (std::size_t j = 0; j <= cells; ++j)
+        nodes[j] = wavelength * static_cast<double>(j) / static_cast<double>(cells);
+    const auto te = solve_matched_layer_1d(wavelength, 1.0, nodes, cells/2, 2.0);
+    const auto tm = solve_tm_oblique_matched_layer_1d(
+        wavelength, 1.0, 1.0, 0.0, nodes, uniform, cells/2, 2.0);
+    require(std::abs(tm.reflection - te.reflection) < 7e-5,
+            "TE and TM electric reflections agree at normal incidence");
+}
+
 void graded_multilayer_reference() {
     // Independent exact propagation of [E,dE/ds], s=k0*x, rather than
     // the scattering cascade used by the existing single-slab tests.
@@ -202,6 +285,7 @@ int main() {
     try {
         matched_layer_reference();
         oblique_te_matched_layer_reference();
+        oblique_tm_matched_layer_reference();
         graded_multilayer_reference();
         const Complex exact = std::exp(Complex{0,2*std::numbers::pi_v<double>*0.73});
         const auto coarse=slab(40,1.0,0.73*wavelength);

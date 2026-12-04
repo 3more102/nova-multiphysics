@@ -47,6 +47,20 @@ struct MatchedLayer1DResult {
     std::span<const std::complex<double>> physical_relative_permittivity,
     std::size_t pml_begin_node, double max_stretch_imag, unsigned grading_power = 3);
 
+// TM (Z0*H_y), normalized to a unit incident magnetic scalar. The
+// reported reflection is for tangential E, not H. The conducting end wall
+// imposes zero weighted normal derivative, rather than zero magnetic field.
+struct TmMatchedLayer1DResult {
+    std::vector<std::complex<double>> scaled_magnetic_field;
+    std::complex<double> reflection;
+    double reflectance;
+};
+[[nodiscard]] TmMatchedLayer1DResult solve_tm_oblique_matched_layer_1d(
+    double wavelength_m, double incident_index, double exit_index, double angle_rad,
+    std::span<const double> nodes_m,
+    std::span<const std::complex<double>> physical_relative_permittivity,
+    std::size_t pml_begin_node, double max_stretch_imag, unsigned grading_power = 3);
+
 // Scalar field normalized to unit incident scalar amplitude: E_y for TE,
 // Z0*H_y for TM (the TM scalar is normalized independently of E_x).
 // Reflection/transmission use tangential E amplitudes, matching optics.hpp.
