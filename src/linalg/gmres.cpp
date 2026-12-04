@@ -158,12 +158,13 @@ SolverResult solve_gmres(
         return result;
     }
 
-    const std::size_t cycle_length = std::min(
-        options.restart,
-        solver_options.max_iterations
-    );
-
     while (result.iterations < solver_options.max_iterations) {
+        // At most n independent Krylov vectors exist. Also avoid reserving
+        // storage for iterations that the remaining budget cannot execute.
+        const std::size_t cycle_length = std::min({
+            options.restart, matrix.columns(),
+            solver_options.max_iterations - result.iterations
+        });
         double beta = result.residual_norm;
         if (!std::isfinite(beta) || beta == 0.0) {
             result.solution = std::move(solution);

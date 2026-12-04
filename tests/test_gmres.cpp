@@ -208,3 +208,20 @@ NOVA_TEST(gmres_preserves_absolute_tolerance_and_true_norm_overflow) {
     }
     NOVA_REQUIRE(rejected);
 }
+
+NOVA_TEST(gmres_bounds_workspace_by_matrix_dimension) {
+    using namespace nova::linalg;
+    const auto matrix = make_nonsymmetric_matrix();
+    const std::vector<double> rhs{6.0, 3.0, 0.0};
+    GmresOptions options;
+    options.restart = std::numeric_limits<std::size_t>::max();
+    options.solver.max_iterations = std::numeric_limits<std::size_t>::max();
+    options.solver.relative_tolerance = 1e-12;
+    options.solver.absolute_tolerance = 0.0;
+    const auto result = solve_gmres(matrix, rhs, options);
+    NOVA_REQUIRE(result.converged && result.iterations <= matrix.rows());
+    NOVA_REQUIRE_NEAR(result.solution[0], 1.0, 1e-12);
+    NOVA_REQUIRE_NEAR(result.solution[1], 2.0, 1e-12);
+    NOVA_REQUIRE_NEAR(result.solution[2], -1.0, 1e-12);
+    NOVA_REQUIRE(result.residual_norm < 1e-11);
+}
