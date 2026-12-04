@@ -55,3 +55,22 @@ this propagating-only reference. A two-slab test compares complex
 reflection with an independent backward transfer calculation across both
 slabs and the continuously stretched wall-backed layer, on two mesh sizes.
 This is TE only and does not make the corresponding TM or full-vector claim.
+
+### Oblique TM incidence and a conducting wall
+
+The separate `solve_tm_oblique_matched_layer_1d` model uses the scalar
+`Z0 H_y`, normalized to unit incident magnetic scalar. With s = k0 x
+and PML derivative S, its stiffness coefficient is 1/(epsilon_r S)
+and its mass coefficient is S (epsilon_r - beta^2)/epsilon_r.
+The model keeps the wall node: zero tangential electric field on
+the conducting wall is the natural zero weighted magnetic derivative,
+not a zero magnetic field. It reports tangential electric reflection
+with the opposite sign to the reflected magnetic amplitude.
+
+A two-slab independent transfer calculation uses the magnetic field
+and its weighted derivative to verify the complex reflection and
+mesh refinement. A homogeneous normal-incidence test compares the
+TE and TM electric reflections. As with TE, the homogeneous exit
+must propagate; critical and evanescent exits are intentionally
+outside scope. TM also excludes zero physical permittivity. This is
+a scalar reference, not general vector or wave-port qualification.
