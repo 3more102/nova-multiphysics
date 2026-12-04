@@ -273,8 +273,8 @@ NOVA_TEST(thermo_optic_rejects_nonpositive_material_closure_tolerance) {
 
 
 namespace {
-void check_affine_heterogeneous_patch(bool allow_feedback) {
-    const auto box = make_box_mesh_3d(0,1,0,1,0,1,2,2,2);
+void check_affine_heterogeneous_patch(bool allow_feedback, std::size_t intervals = 2) {
+    const auto box = make_box_mesh_3d(0,1,0,1,0,1,intervals,intervals,intervals);
     Photothermal3DProblem base;
     base.thermal.mesh = box.mesh;
     const auto n = box.mesh.elements.size();
@@ -349,7 +349,13 @@ void check_affine_heterogeneous_patch(bool allow_feedback) {
     problem.temperature_tolerance_kelvin = 1e-10;
     problem.relative_absorbed_power_tolerance = 1e-10;
     problem.max_iterations = allow_feedback ? 80 : 4;
-    const auto result = solve_thermo_optic_3d(problem, accurate_optical_options());
+    auto optical = accurate_optical_options();
+    if (intervals > 2) {
+        // Keep the residual tolerance and restart window; the larger case
+        // needs a larger cap on total Arnoldi steps.
+        optical.solver.max_iterations = 3000;
+    }
+    const auto result = solve_thermo_optic_3d(problem, optical);
 
     NOVA_REQUIRE(result.converged);
     if (allow_feedback) {
@@ -397,4 +403,9 @@ NOVA_TEST(thermo_optic_affine_temperature_heterogeneous_cell_patch) {
 
 NOVA_TEST(thermo_optic_heterogeneous_two_way_feedback_matches_manufactured_field) {
     check_affine_heterogeneous_patch(true);
+}
+
+
+NOVA_TEST(thermo_optic_heterogeneous_two_way_feedback_refined_mesh_matches_reference) {
+    check_affine_heterogeneous_patch(true, 4);
 }

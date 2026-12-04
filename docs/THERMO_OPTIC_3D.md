@@ -75,3 +75,14 @@ measurably from the target. The regression checks the converged interior
 temperature, each material and absorption value, the constitutive defect,
 and zero net heat input and energy imbalance. This is a discrete manufactured
 reference, not an experimental material-interface benchmark.
+
+The same manufactured equilibrium is exercised on structured subdivisions
+of two and four intervals per coordinate (one and 27 free interior vertices).
+The alternating cell laws are assigned separately on each mesh, so this is
+a robustness check across discrete problem sizes, not a continuum
+mesh-convergence study of one fixed heterogeneous geometry.
+
+For this larger fixture, the test allows up to 3000 optical GMRES steps
+while keeping its restart window and residual tolerances unchanged. The
+1000-step test budget was insufficient in a local Release run; the
+production solver defaults are unchanged.
