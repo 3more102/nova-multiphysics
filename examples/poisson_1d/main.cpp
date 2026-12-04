@@ -16,7 +16,7 @@ int main() {
 
     const nova::fem::Poisson1DResult result = nova::fem::solve_poisson_1d(problem);
 
-    std::cout << "NOVA Multiphysics - 1D Poisson benchmark\n";
+    std::cout << "Toxal Multiphysics - 1D Poisson benchmark\n";
     std::cout << "Equation: -u'' = 2 on [0, 1], with u(0) = u(1) = 0\n";
     std::cout << "Analytical solution: u(x) = x(1-x)\n";
     std::cout << "Solver: " << result.linear_solver.message << '\n';
