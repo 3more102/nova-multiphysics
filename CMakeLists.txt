@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(NOVA_Multiphysics
     VERSION 0.8.0
-    DESCRIPTION "Independent multiphysics simulation platform"
+    DESCRIPTION "Toxal independent multiphysics simulation platform"
     LANGUAGES CXX
 )
 
