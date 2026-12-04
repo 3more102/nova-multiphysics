@@ -1,4 +1,5 @@
 #include "nova/physics/optical_helmholtz_power_audit.hpp"
+#include <array>
 #include <iostream>
 #include <stdexcept>
 
@@ -42,6 +43,17 @@ int main() {
         try { (void)audit_helmholtz_cell_power(wavelength,0.0,nodes,eps,solution); }
         catch (const std::invalid_argument&) { rejected=true; }
         require(rejected,"reject invalid incident index");
+        const std::array unit_nodes{0.0, 1.0, 2.0};
+        const std::array zero_eps{C{}, C{}};
+        Helmholtz1DResult extreme{};
+        extreme.electric_field = {C{1e154, 0.0}, C{0.0, 1e154}, C{1e154, 0.0}};
+        extreme.cell_absorptance = {0.0, 0.0};
+        rejected = false;
+        try {
+            (void)audit_helmholtz_cell_power(2.0 * std::numbers::pi_v<double>,
+                                             1.0, unit_nodes, zero_eps, extreme);
+        } catch (const std::overflow_error&) { rejected = true; }
+        require(rejected, "reject unrepresentable jump between finite endpoint fluxes");
         std::cout<<"NOVA local Helmholtz power audit tests passed\n";
         return 0;
     } catch(const std::exception& e) {

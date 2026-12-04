@@ -54,9 +54,12 @@ struct HelmholtzPowerAudit {
         const double residual = left-right-loss;
         if (!std::isfinite(left) || !std::isfinite(right) || !std::isfinite(residual))
             throw std::overflow_error("nonfinite Helmholtz audit flux");
-        if (j != 0)
-            audit.max_interface_jump = std::max(audit.max_interface_jump,
-                std::abs(left-audit.cells.back().right_flux));
+        if (j != 0) {
+            const double jump = std::abs(left - audit.cells.back().right_flux);
+            if (!std::isfinite(jump))
+                throw std::overflow_error("nonfinite Helmholtz audit interface jump");
+            audit.max_interface_jump = std::max(audit.max_interface_jump, jump);
+        }
         audit.cells.push_back({left, right, residual});
     }
     audit.entrance_residual = audit.cells.front().left_flux-(1.0-solution.reflectance);
