@@ -38,6 +38,15 @@ struct MatchedLayer1DResult {
     double wavelength_m, double refractive_index, std::span<const double> nodes_m,
     std::size_t pml_begin_node, double max_stretch_imag, unsigned grading_power = 3);
 
+// TE (E_y), oblique incidence with unit incoming field. One passive
+// permittivity per cell before the matched layer. The layer is a homogeneous
+// continuation of the real exit medium; its normal wave must be propagating.
+[[nodiscard]] MatchedLayer1DResult solve_te_oblique_matched_layer_1d(
+    double wavelength_m, double incident_index, double exit_index, double angle_rad,
+    std::span<const double> nodes_m,
+    std::span<const std::complex<double>> physical_relative_permittivity,
+    std::size_t pml_begin_node, double max_stretch_imag, unsigned grading_power = 3);
+
 // Scalar field normalized to unit incident scalar amplitude: E_y for TE,
 // Z0*H_y for TM (the TM scalar is normalized independently of E_x).
 // Reflection/transmission use tangential E amplitudes, matching optics.hpp.
