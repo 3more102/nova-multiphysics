@@ -7,12 +7,62 @@ namespace {
 void near(double a,double b,double tol,const char* msg) {
     if (!std::isfinite(a) || std::abs(a-b)>tol) throw std::runtime_error(msg);
 }
+
+void complex_near(nova::optics::Complex actual, nova::optics::Complex expected,
+                  const char* message) {
+    near(std::abs(actual - expected), 0.0, 1e-12, message);
+}
+
+void verify_single_film(double lambda, double left, double right, double angle,
+                        nova::optics::Polarization pol, nova::optics::Layer film) {
+    using namespace nova::optics;
+    const std::array<Layer, 1> layers{film};
+    const auto s = coherent_two_port(lambda, left, right, angle, pol, layers);
+    const double transverse = left * std::sin(angle);
+    const auto admittance = [&](Complex n, Complex q) {
+        return pol == Polarization::te ? q : n * n / q;
+    };
+    const Complex q = std::sqrt(film.index * film.index - transverse * transverse);
+    const Complex y = admittance(film.index, q);
+    const double yl = admittance(left, left * std::cos(angle)).real();
+    const double yr = admittance(right, std::sqrt(right * right - transverse * transverse)).real();
+
+    // Sum the film's round trips explicitly. Port transmissions include
+    // the flux normalization at the two different lossless exterior faces.
+    const Complex rl = (yl - y) / (yl + y);
+    const Complex rr = (yr - y) / (yr + y);
+    const Complex phase = std::exp(Complex{0, 2 * std::numbers::pi_v<double>
+                                             * film.thickness_m / lambda} * q);
+    const Complex round_trip = phase * phase;
+    const Complex den = 1.0 - rl * rr * round_trip;
+    const Complex expected_left = (rl - rr * round_trip) / den;
+    const Complex expected_right = (rr - rl * round_trip) / den;
+    const Complex expected_transmission =
+        (4.0 * std::sqrt(yl * yr) * y / ((yl + y) * (yr + y))) * phase / den;
+    complex_near(s.s11, expected_left, "oblique complex S11");
+    complex_near(s.s22, expected_right, "oblique complex S22");
+    complex_near(s.s12, expected_transmission, "oblique complex S12");
+    complex_near(s.s21, expected_transmission, "oblique complex S21");
+
+    const Complex a{0.64, -0.22};
+    const Complex b{-0.19, 0.88};
+    const auto power = coherent_power(s, a, b);
+    const Complex out_left = expected_left * a + expected_transmission * b;
+    const Complex out_right = expected_transmission * a + expected_right * b;
+    complex_near(power.outgoing_left, out_left, "oblique left coherent superposition");
+    complex_near(power.outgoing_right, out_right, "oblique right coherent superposition");
+    near(power.absorbed_power,
+         std::norm(a) + std::norm(b) - std::norm(out_left) - std::norm(out_right),
+         1e-12, "oblique coherent absorbed power");
+}
 }
 int main() {
     using namespace nova::optics;
     constexpr double lambda=1.55e-6;
     try {
         for (auto pol : {Polarization::te,Polarization::tm}) {
+            verify_single_film(lambda, 1.35, 1.1, 0.58, pol, {{2.1, 0.22}, lambda / 4});
+            verify_single_film(lambda, 1.0, 1.65, 0.63, pol, {{1.23, 0.0}, lambda / 3});
             const auto bare=coherent_two_port(lambda,1.0,1.7,0.4,pol,{});
             near(bare.minimum_absorptance,0,1e-12,"lossless minimum");
             near(bare.maximum_absorptance,0,1e-12,"lossless maximum");
