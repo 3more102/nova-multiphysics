@@ -1,19 +1,19 @@
-# NOVA Multiphysics
+# Toxal Multiphysics
 
 **Engineering the Physics of Tomorrow.**
 
-**NOVA Multiphysics** is an independent, C++20-based finite-element simulation project focused on building a verifiable numerical foundation for next-generation computer-aided engineering (CAE) software. Its long-term direction is a modular multiphysics platform spanning model definition, meshing, numerical solution, postprocessing, and a desktop engineering environment.
+**Toxal Multiphysics** is an independent, C++20-based finite-element simulation project focused on building a verifiable numerical foundation for next-generation computer-aided engineering (CAE) software. Its long-term direction is a modular multiphysics platform spanning model definition, meshing, numerical solution, postprocessing, and a desktop engineering environment.
 
-**Current release track:** `0.8.0` development SDK · **Platforms:** Windows and Linux · **Interface:** C++ library and command-line examples
+**Current release track:** `0.8.0` development SDK · **Platforms:** Windows and Linux · **Interface:** C++ SDK, native thermal project runner, optional Qt thermal desktop and command-line examples
 
 > [!IMPORTANT]
-> **Research and development software.** NOVA is an experimental numerical platform, **not** a certified, production-ready or general-purpose multiphysics product. Features have different levels of maturity, results require independent verification, and no claim of equivalence to commercial CAE packages is made.
+> **Research and development software.** Toxal is an experimental numerical platform, **not** a certified, production-ready or general-purpose multiphysics product. Features have different levels of maturity, results require independent verification, and no claim of equivalence to commercial CAE packages is made.
 
 [Get started](#quick-start) · [Capabilities](#implemented-capabilities) · [Examples](#reproducible-examples) · [Verification](#verification-and-quality) · [Architecture](#architecture-and-project-structure) · [Roadmap](docs/ROADMAP.md)
 
-## Why NOVA?
+## Why Toxal?
 
-NOVA is being developed around three engineering principles:
+Toxal is being developed around three engineering principles:
 
 1. **Numerical credibility.** Analytical solutions, manufactured-solution studies, conservation diagnostics, and convergence checks take priority over feature counts.
 2. **Transparent, reusable algorithms.** Finite elements, sparse linear algebra, time integration, and physics interfaces are implemented as separable C++ components with explicit assumptions.
@@ -38,7 +38,7 @@ The following reflects functionality represented in the current source tree. **E
 | **Numerical solvers** | CSR sparse algebra; CG, BiCGSTAB, restarted GMRES; Jacobi and CG-only IC(0); Newton nonlinear solves | Core components |
 | **Interoperability / output** | First-order Gmsh MSH 2.2/4.1 ASCII import; legacy VTK, ParaView PVD time series; installable CMake SDK | Supported development workflows |
 
-**Important scope boundaries:** NOVA contains experimental dedicated electrothermal coupling, but not a unified general-purpose multiphysics coupling framework. The project does not currently provide an integrated desktop GUI, general CAD kernel, automatic production-grade 3D meshing, validated fluid/EM solvers, or commercial engineering certification.
+**Important scope boundaries:** Toxal contains experimental dedicated electrothermal coupling, but not a unified general-purpose multiphysics coupling framework. The optional Qt desktop supports native stationary thermal box studies. General CAD, automatic production-grade 3D meshing, qualified fluid/EM workflows and commercial release remain open.
 
 ### Physics and numerical documentation
 
@@ -66,8 +66,8 @@ See [optics reference models and limitations](docs/OPTICS_FOUNDATION.md).
 Clone the project, configure a Release build, compile, and run the registered tests:
 
 ~~~bash
-git clone https://github.com/3more102/nova-multiphysics.git
-cd nova-multiphysics
+git clone https://github.com/3more102/toxal.git
+cd toxal
 
 cmake --preset default
 cmake --build --preset default
@@ -83,6 +83,18 @@ ctest --test-dir build -C Release --output-on-failure
 ~~~
 
 On Windows with a multi-configuration generator, executables are typically found in `build/Release/`; with the default Ninja preset, they are in `build/`. A successful compilation is not a substitute for running the tests.
+
+## Run a saved thermal project
+
+Open **Toxal Thermal** to create, save, solve and probe a supported box study. [Desktop installation and user guide](docs/THERMAL_DESKTOP.md).
+
+The installed `nova-run` executable opens a versioned `.nova` model, generates a tetrahedral box mesh and solves stationary heat conduction. The example runs without custom C++ or an external mesher.
+
+~~~bash
+./build/nova-run solve examples/projects/convecting_wall.nova --vtk wall.vtk
+~~~
+
+The output includes temperature extrema, CG residual and signed heat rates. [Project format, analytical checks and limits](docs/THERMAL_PROJECT.md) · [Commercial readiness matrix](docs/COMMERCIAL_READINESS.md).
 
 ## Reproducible examples
 
@@ -144,7 +156,7 @@ The 3D elasticity and selected advanced electrostatic/adaptation workflows are c
 
 ## C++ SDK integration
 
-NOVA's core can be installed and consumed using CMake package discovery:
+Toxal's core can be installed and consumed using CMake package discovery. Existing commands (`nova-run`, `nova-desktop`), the `NOVA` CMake package and `NOVA::Core` target, and `.nova` project files keep their names and formats for compatibility:
 
 ~~~bash
 cmake --install build --config Release --prefix ./nova-sdk
@@ -161,7 +173,7 @@ Configure the consuming project with `CMAKE_PREFIX_PATH` pointing to the install
 
 ## Verification and quality
 
-NOVA's verification strategy combines multiple forms of evidence rather than treating a passing solver iteration as proof of physical correctness.
+Toxal's verification strategy combines multiple forms of evidence rather than treating a passing solver iteration as proof of physical correctness.
 
 - **Analytical reference problems:** affine patches, layered conduction, capacitor fields and elastic displacement/stress cases.
 - **Manufactured solutions:** controlled spatial and temporal convergence studies, including L2/H1 error measurements.
@@ -181,7 +193,7 @@ The command reports the results for **your build and environment**. No numerical
 
 ## Architecture and project structure
 
-NOVA separates numerical infrastructure from physics modules and integration boundaries:
+Toxal separates numerical infrastructure from physics modules and integration boundaries:
 
 ~~~text
 include/nova/      Public C++ API headers
@@ -198,7 +210,7 @@ cmake/             Build configuration and SDK package infrastructure
 
 **Present:** an independently built FEM-oriented C++ core, solver library, mesh I/O, physics prototypes and installable SDK.
 
-**Planned—not yet an integrated product:** desktop UI, geometry/CAD services, generalized material and field registries, segregated/monolithic multiphysics coupling, broader physics, advanced postprocessing and automation.
+**Further development:** general geometry/CAD services, material and field registries, coupled native projects, broader physics, advanced postprocessing and automation.
 
 Explore the [architecture design](docs/ARCHITECTURE.md) and [milestone roadmap](docs/ROADMAP.md). Milestones require documented acceptance tests and verification evidence; an implemented prototype alone does not signify product readiness.
 
@@ -212,12 +224,12 @@ Explore the [architecture design](docs/ARCHITECTURE.md) and [milestone roadmap](
 
 ## Licensing and usage
 
-**A public repository does not automatically grant permission to reuse or redistribute its contents.** NOVA's project-wide license and commercial distribution terms have not been finalized. Do not assume open-source or commercial redistribution rights, or redistribute the prototype commercially, without explicit authorization and a completed dependency/license review.
+**A public repository does not automatically grant permission to reuse or redistribute its contents.** Toxal's project-wide license and commercial distribution terms have not been finalized. Do not assume open-source or commercial redistribution rights, or redistribute the prototype commercially, without explicit authorization and a completed dependency/license review.
 
 ## Disclaimer
 
-NOVA Multiphysics is ongoing experimental software research. It is **not safety-certified, production-qualified or validated for consequential engineering design decisions**. Independently check modeling assumptions, boundary conditions, spatial and temporal convergence, solver diagnostics and applicable standards before using any computed result.
+Toxal Multiphysics is ongoing experimental software research. It is **not safety-certified, production-qualified or validated for consequential engineering design decisions**. Independently check modeling assumptions, boundary conditions, spatial and temporal convergence, solver diagnostics and applicable standards before using any computed result.
 
 ---
 
-**NOVA Multiphysics** · *Independent numerical engineering. Verification first.*
+**Toxal Multiphysics** · *Independent numerical engineering. Verification first.*
