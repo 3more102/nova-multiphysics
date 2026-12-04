@@ -8,7 +8,7 @@
 | Local build | Debian 13 x86-64, GCC 14.2, CMake 3.31.6, Release; examples, tests and Python verification enabled |
 | CTest | 41 passed, 0 failed, 0 skipped; includes 396 cases inside the main C++ test executable |
 | Installed-package consumer | 4 passed, 0 failed, 0 skipped |
-| Hosted checks | Ubuntu Release, Windows Release, Linux address/leak/undefined-behavior checks passed. [PR workflow](https://github.com/3more102/nova-multiphysics/actions/runs/45443673158) |
+| Hosted checks | Ubuntu Release, Windows Release, Linux address/leak/undefined-behavior checks passed. [PR workflow](https://github.com/3more102/toxal/actions/runs/45443673158) |
 
 ## Exact wall with convection
 
