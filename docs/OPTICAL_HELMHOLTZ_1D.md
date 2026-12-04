@@ -74,3 +74,17 @@ TE and TM electric reflections. As with TE, the homogeneous exit
 must propagate; critical and evanescent exits are intentionally
 outside scope. TM also excludes zero physical permittivity. This is
 a scalar reference, not general vector or wave-port qualification.
+
+### Interior slab at cutoff versus a cutoff exit
+
+A physical slab can have epsilon_r - beta^2 = 0 (zero normal
+wavenumber) while the separate exit medium still propagates. This is not
+the rejected critical-exit case. The exact backward transfer for the
+state [u, a du/ds] tends to [u - L (a du/ds)/a, a du/ds] over a
+normalized slab length L, with a = 1 for TE and a = 1/epsilon_r for TM.
+The regression uses the continuous sine-over-argument limit to verify
+complex reflection at, just below, and just above the slab cutoff without
+dividing by the normal wavenumber. It also checks that the field varies
+linearly inside the exactly critical slab and that the reflection error
+falls under refinement. Critical or evanescent exits remain outside
+the matched-layer solver's supported scope.
