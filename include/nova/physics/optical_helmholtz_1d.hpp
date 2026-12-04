@@ -1,6 +1,7 @@
 #pragma once
 #include "nova/physics/optics.hpp"
 #include <complex>
+#include <cstddef>
 #include <span>
 #include <vector>
 
@@ -24,6 +25,18 @@ struct Helmholtz1DResult {
     double wavelength_m, double incident_index, double exit_index,
     std::span<const double> nodes_m,
     std::span<const std::complex<double>> relative_permittivity);
+
+// Homogeneous, nonmagnetic scalar normal-incidence benchmark, exp(-i omega t).
+// Unit incident electric field enters at nodes_m.front(). A graded complex
+// stretch begins at nodes_m[pml_begin_node] and the last node has E = 0.
+struct MatchedLayer1DResult {
+    std::vector<std::complex<double>> electric_field;
+    std::complex<double> reflection;
+    double reflectance;
+};
+[[nodiscard]] MatchedLayer1DResult solve_matched_layer_1d(
+    double wavelength_m, double refractive_index, std::span<const double> nodes_m,
+    std::size_t pml_begin_node, double max_stretch_imag, unsigned grading_power = 3);
 
 // Scalar field normalized to unit incident scalar amplitude: E_y for TE,
 // Z0*H_y for TM (the TM scalar is normalized independently of E_x).

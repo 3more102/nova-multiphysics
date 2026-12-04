@@ -15,3 +15,29 @@ Scope: driven 1D scalar FEM, not a general 2D/3D vector Maxwell solver, eigenmod
 The regression suite additionally exercises three dielectric/metal-like layers with unequal thicknesses, unequal real exterior indices (1.3 and 1.8), and a nonuniform mesh with local node coordinate proportional to (j/m)^1.25. An independent exact solution propagates the state [E,dE/ds] backward across each homogeneous layer using complex sine and cosine; the exit outgoing wave is normalized to unit incoming electric amplitude at the entrance. This moderate-thickness test reference is not a replacement for a stable scattering cascade in thick, highly attenuating stacks.
 
 Checks cover complex scattering amplitudes, second-order transmission convergence between 80 and 160 elements per layer, electric fields at material interfaces, individual layer absorption against the exact difference of normalized Poynting flux, global discrete energy balance, translation of the reference planes with the mesh, and reciprocal power transmission under reversal. The reversed mesh is regraded rather than geometrically mirrored, so its reciprocity tolerance includes discretization error. All checks run in the existing Helmholtz CTest target.
+
+## Finite scalar matched-layer reference
+
+The separate `solve_matched_layer_1d` function is a homogeneous,
+normal-incidence P1 verification model. It leaves the original two-port
+solver unchanged. With the exp(-i omega t) convention and a right-going wave,
+the physical coordinate is stretched by a derivative
+`S = 1 + i sigma_max ((x-x_pml)/L)^p` in the right-hand layer, and
+`S = 1` before it. The weak form uses the cell-average stretch in
+the reciprocal-stretch stiffness and stretched mass. The left boundary
+injects a unit incident wave; the right boundary is a zero-field wall.
+
+In the continuum reference the wall reflects with unit amplitude locally.
+At the left launch plane, its returning amplitude is
+`r = -exp(2 i k0 n ((x_end-x_left) + i sigma_max L/(p+1)))`.
+This captures finite-layer truncation; a finite wall-backed layer is
+not claimed to achieve zero reflection. The test checks complex amplitude
+against that independent reference under mesh refinement, checks full
+reflection at zero grading, and rejects amplifying grading. It does not
+report power absorption as a material property, nor establish vector,
+oblique, dispersive, or evanescent-wave PML accuracy. A general 3D PML and
+wave ports remain separate work.
+
+Reference: Steven G. Johnson,
+[Notes on Perfectly Matched Layers](https://arxiv.org/abs/2108.05348),
+complex coordinate stretching and one-dimensional scalar waves.

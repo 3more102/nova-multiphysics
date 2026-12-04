@@ -19,6 +19,56 @@ Helmholtz1DResult slab(std::size_t count, Complex index, double length) {
     return solve_helmholtz_1d(wavelength,1.0,1.0,nodes,eps);
 }
 
+void matched_layer_reference() {
+    constexpr double pi = std::numbers::pi_v<double>;
+    constexpr double index = 1.0;
+    const auto run = [](std::size_t half_cells, double sigma) {
+        std::vector<double> nodes(2 * half_cells + 1);
+        for (std::size_t j = 0; j < nodes.size(); ++j)
+            nodes[j] = wavelength * (static_cast<double>(j) /
+                static_cast<double>(2 * half_cells));
+        return solve_matched_layer_1d(wavelength, index, nodes, half_cells, sigma);
+    };
+    for (double sigma : {0.0, 1.0, 2.0, 4.0}) {
+        // Independent round-trip propagation to a Dirichlet wall, with
+        // analytic cubic stretch integral over the right half of the domain.
+        const Complex expected = -std::exp(Complex{-pi * sigma / 2.0, 4.0 * pi});
+        const auto coarse = run(32, sigma);
+        const auto fine = run(128, sigma);
+        require(fine.electric_field.size() == 257 && fine.electric_field.back() == Complex{},
+                "matched layer endpoint is zero");
+        require(std::abs(fine.reflection - expected) <
+                std::abs(coarse.reflection - expected) / 12.0,
+                "matched layer complex reflection converges under refinement");
+        require(std::abs(fine.reflection - expected) < 4e-4,
+                "matched layer agrees with exact finite truncation");
+        if (sigma == 0.0)
+            require(std::abs(fine.reflectance - 1.0) < 1e-11,
+                    "zero grading gives full reflection at wall");
+        if (sigma == 4.0)
+            require(fine.reflectance < 5e-6, "strong grading reduces reflection");
+    }
+    // A different index, layer length and grading order on a nonuniform mesh.
+    constexpr double ni = 1.3, split = 0.37, strength = 2.5;
+    constexpr std::size_t half = 160;
+    std::vector<double> nonuniform(2 * half + 1);
+    for (std::size_t j = 0; j <= half; ++j) {
+        const double t = static_cast<double>(j) / static_cast<double>(half);
+        nonuniform[j] = wavelength * split * t;
+        if (j != 0)
+            nonuniform[j+half] = wavelength * (split + (1.0-split)*t*t);
+    }
+    const auto graded = solve_matched_layer_1d(wavelength, ni, nonuniform, half, strength, 2);
+    const Complex reference = -std::exp(Complex{-4.0*pi*ni*strength*(1.0-split)/3.0,
+                                                4.0*pi*ni});
+    require(std::abs(graded.reflection - reference) < 2e-4,
+            "nonuniform matched layer agrees with analytic reference");
+    bool rejected = false;
+    try { (void)run(16, -1.0); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    require(rejected, "reject amplifying layer");
+}
+
 void graded_multilayer_reference() {
     // Independent exact propagation of [E,dE/ds], s=k0*x, rather than
     // the scattering cascade used by the existing single-slab tests.
@@ -93,6 +143,7 @@ void graded_multilayer_reference() {
 }
 int main() {
     try {
+        matched_layer_reference();
         graded_multilayer_reference();
         const Complex exact = std::exp(Complex{0,2*std::numbers::pi_v<double>*0.73});
         const auto coarse=slab(40,1.0,0.73*wavelength);

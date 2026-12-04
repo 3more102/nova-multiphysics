@@ -100,6 +100,67 @@ Helmholtz1DResult solve_helmholtz_1d(double wavelength, double ni, double nt,
     return {std::move(field), std::move(loss), r, t, R, T, A, residual};
 }
 
+MatchedLayer1DResult solve_matched_layer_1d(
+    double wavelength, double index, std::span<const double> nodes,
+    std::size_t start, double max_stretch_imag, unsigned grading_power) {
+    positive(wavelength);
+    positive(index);
+    if (nodes.size() < 3 || start == 0 || start >= nodes.size()-1 ||
+        !std::isfinite(max_stretch_imag) || max_stretch_imag < 0.0 ||
+        grading_power == 0 || grading_power > 16)
+        throw std::invalid_argument("invalid 1D matched layer geometry or grading");
+
+    const double k = 2.0 * std::numbers::pi_v<double> / wavelength;
+    const double eps = index * index;
+    const double layer_length = nodes.back() - nodes[start];
+    positive(k);
+    positive(eps);
+    positive(layer_length);
+
+    // The last (Dirichlet) node is excluded from the solve.
+    const auto count = nodes.size() - 1;
+    std::vector<C> diag(count), off(count-1), rhs(count);
+    for (std::size_t j = 0; j < count; ++j) {
+        const double h = k * (nodes[j+1] - nodes[j]);
+        positive(h);
+        C stretch{1.0, 0.0};
+        if (j >= start) {
+            const double a = (nodes[j] - nodes[start]) / layer_length;
+            const double b = (nodes[j+1] - nodes[start]) / layer_length;
+            // Exact cell-average grading, using a difference-of-powers
+            // factorization to avoid subtracting nearly equal powers.
+            double average = 0.0;
+            for (unsigned l = 0; l <= grading_power; ++l)
+                average += std::pow(a, l) * std::pow(b, grading_power-l);
+            stretch.imag(max_stretch_imag * (average / (grading_power + 1)));
+        }
+        const C stretched_h = stretch * h;
+        check(stretched_h);
+        const C stiffness = 1.0 / stretched_h;
+        const C mass = eps * (stretched_h / 6.0);
+        const C diagonal = stiffness - 2.0 * mass;
+        diag[j] += diagonal;
+        check(diag[j]);
+        if (j + 1 < count) {
+            diag[j+1] += diagonal;
+            off[j] = -stiffness - mass;
+            check(diag[j+1]);
+            check(off[j]);
+        }
+    }
+    diag.front() -= I * index;
+    rhs.front() = -2.0 * I * index;
+    check(diag.front());
+    check(rhs.front());
+    auto field = solve(off, diag, off, std::move(rhs));
+    const C reflection = field.front() - 1.0;
+    const double reflectance = std::norm(reflection);
+    if (!std::isfinite(reflectance))
+        throw std::overflow_error("nonfinite 1D matched layer reflectance");
+    field.push_back(C{});
+    return {std::move(field), reflection, reflectance};
+}
+
 ObliqueHelmholtz1DResult solve_oblique_helmholtz_1d(
     double wavelength, double ni, double nt, double angle, Polarization pol,
     std::span<const double> nodes, std::span<const C> eps) {
