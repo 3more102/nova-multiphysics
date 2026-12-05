@@ -10,7 +10,7 @@ without converting the full matrices to dense storage. It is intended for bounde
 
 ## Numerical method
 
-- Deterministic block starting vectors reduce the risk of missing repeated or clustered dominant eigenvalues.
+- Deterministic block starting vectors reduce the risk of missing repeated or clustered dominant eigenvalues. A power-of-two scale based on the largest mass diagonal avoids unnecessary overflow before normalization. The post-projection norm is compared to the original seed norm so that a repeated seed is not accepted on the strength of roundoff.
 - The generalized operator action is evaluated as `M^{-1} K q`, with each mass system solved using the existing Jacobi-preconditioned conjugate-gradient implementation.
 - Two-pass modified Gram-Schmidt maintains orthogonality in the `M` inner product.
 - When the Krylov queue reaches an invariant subspace before the projection limit, deterministic coordinate seeds explore the remaining M-orthogonal complement.

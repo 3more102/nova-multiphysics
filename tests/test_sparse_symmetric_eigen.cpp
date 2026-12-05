@@ -258,3 +258,29 @@ NOVA_TEST(sparse_generalized_eigen_certifies_residual_when_matrix_norm_overflows
     NOVA_REQUIRE_NEAR(mass_inner(result.eigenpairs[0].eigenvector,
         mass, result.eigenpairs[0].eigenvector), 1.0, 1e-12);
 }
+
+NOVA_TEST(sparse_generalized_eigen_avoids_overflow_in_large_mass_start) {
+    // The raw start (1, 1) has x^T M x = 2e308, but the
+    // M-normalized eigenvectors and both eigenvalues fit in double.
+    const auto mass = CsrMatrix::from_triplets(2, 2, {
+        {0, 0, 1e308}, {1, 1, 1e308}
+    });
+    const auto stiffness = CsrMatrix::from_triplets(2, 2, {
+        {0, 0, 1e308}, {1, 1, 5e307}
+    });
+    nova::linalg::SparseSymmetricEigenOptions options;
+    options.max_modes = 2;
+    options.max_subspace = 2;
+    const auto result = nova::linalg::solve_sparse_symmetric_generalized_eigen(
+        stiffness, mass, options);
+    NOVA_REQUIRE(result.converged);
+    NOVA_REQUIRE(result.eigenpairs.size() == 2);
+    NOVA_REQUIRE_NEAR(result.eigenpairs[0].eigenvalue, 1.0, 1e-12);
+    NOVA_REQUIRE_NEAR(result.eigenpairs[1].eigenvalue, 0.5, 1e-12);
+    for (const auto& pair : result.eigenpairs) {
+        NOVA_REQUIRE(pair.relative_residual < 1e-12);
+        NOVA_REQUIRE_NEAR(mass_inner(pair.eigenvector, mass, pair.eigenvector), 1.0, 1e-12);
+    }
+    NOVA_REQUIRE(std::abs(mass_inner(
+        result.eigenpairs[0].eigenvector, mass, result.eigenpairs[1].eigenvector)) < 1e-12);
+}

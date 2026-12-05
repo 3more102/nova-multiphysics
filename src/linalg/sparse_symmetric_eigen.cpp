@@ -250,13 +250,32 @@ SparseSymmetricEigenResult solve_sparse_symmetric_generalized_eigen(
     mass_basis.reserve(subspace_limit);
     operator_basis.reserve(subspace_limit);
 
+    // Put the starting block in the scale of an M-normalized vector before
+    // the first mass product. Unscaled sign vectors can overflow q^T M q
+    // for a large finite mass, even when the normalized pencil is benign.
+    const double largest_mass_diagonal =
+        *std::max_element(mass_diagonal.begin(), mass_diagonal.end());
+    int mass_exponent = 0;
+    std::frexp(largest_mass_diagonal, &mass_exponent);
+    const double seed_scale = std::scalbn(1.0, -(mass_exponent / 2));
+
     // Deterministic block starts improve recovery of repeated/clustered eigenvalues.
     std::uint64_t random_state = 0x4e4f56415f4c414eULL;
     for (std::size_t seed_index = 0; seed_index < target_modes; ++seed_index) {
         bool accepted = false;
         for (std::size_t attempt = 0; attempt < 16U * target_modes + 8U; ++attempt) {
             auto candidate = deterministic_seed(dimension, random_state);
+            for (double& value : candidate) value *= seed_scale;
             auto mass_candidate = mass.multiply(candidate);
+            const double start_norm_squared = mass_norm_squared(candidate, mass_candidate);
+            const long double start_roundoff_tolerance =
+                quadratic_form_roundoff_tolerance(mass, candidate);
+            if (static_cast<long double>(start_norm_squared) < -start_roundoff_tolerance) {
+                throw std::invalid_argument("Sparse generalized eigen mass is not positive definite.");
+            }
+            if (!(static_cast<long double>(start_norm_squared) > start_roundoff_tolerance)) {
+                continue;
+            }
             for (int pass = 0; pass < 2; ++pass) {
                 for (std::size_t previous = 0; previous < basis.size(); ++previous) {
                     const double coefficient = dot(basis[previous], mass_candidate);
@@ -274,7 +293,12 @@ SparseSymmetricEigenResult solve_sparse_symmetric_generalized_eigen(
             if (static_cast<long double>(norm_squared) < -roundoff_tolerance) {
                 throw std::invalid_argument("Sparse generalized eigen mass is not positive definite.");
             }
-            if (!(static_cast<long double>(norm_squared) > roundoff_tolerance)) {
+            // A repeated sign seed can leave a tiny, positive residual
+            // after projection. Reject it relative to the original seed
+            // rather than normalizing roundoff into a second basis vector.
+            if (!(static_cast<long double>(norm_squared) > roundoff_tolerance) ||
+                std::sqrt(norm_squared) <= options.breakdown_tolerance *
+                    std::sqrt(start_norm_squared)) {
                 continue;
             }
             const double inverse_norm = 1.0 / std::sqrt(norm_squared);
