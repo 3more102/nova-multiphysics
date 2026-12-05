@@ -61,6 +61,7 @@ The following reflects functionality represented in the current source tree. **E
 | **3D transient heat** | P1 tetrahedra; implicit time integration, adaptive steps, per-step energy accounting, time-varying boundary data, state checkpoints | Experimental |
 | **3D electrothermal FEM** | Stationary DC conduction → Joule heating → thermal diffusion; temperature-dependent sigma(T)/k(T), segregated implicit transient coupling, adaptive step doubling and versioned step-boundary restart | Experimental C++ APIs |
 | **Optics reference models** | Normal-incidence multilayer scattering, passive Drude dispersion, planar SPP and prescribed-intensity Kerr phase | Experimental analytical C++ API; not Maxwell FEM |
+| **Guided modes and cavity resonances** | 2D scalar FEM for lossless dielectric guides and 3D edge-element FEM for lossless perfectly conducting cavities | Experimental benchmark workflows |
 | **3D electrostatics** | Scalar/tensor permittivity, electric potential, field/displacement and energy; electrode-charge and capacitance diagnostics; restricted floating-terminal Schur workflow | Experimental |
 | **3D linear elasticity** | Small-strain isotropic P1 tetrahedral solver with fully prescribed nodal displacements, body forces, face tractions, and stress/strain recovery | Experimental C++ API |
 | **Mesh infrastructure** | Validated 2D triangle/3D tetrahedron topology, quality metrics, 2D uniform refinement, 3D uniform and marked local refinement, field transfer | Developing |
@@ -133,7 +134,16 @@ Read the [model conventions, SI units, quality checks and verification criteria]
 
 Open `heated_wall.pvd` in **ParaView** to visualize temperature over time. The CSV provides per-step discrete energy accounting. Consult the [transient CLI documentation](docs/GMSH_TRANSIENT_HEAT_3D.md) for exact boundary semantics, supported mesh formats and limitations.
 
-### 3. Additional numerical demonstrations
+### 3. Waveguide and electromagnetic cavity benchmarks
+
+~~~bash
+./build/nova_waveguide_modes_2d
+./build/nova_maxwell_cavity_sparse_3d
+~~~
+
+The [2D scalar waveguide example](examples/waveguide_modes_2d/main.cpp) reports effective index and an eigenpair residual for a lossless dielectric slab. It is not a full-vector waveguide solver. The [3D cavity example](examples/maxwell_cavity_sparse_3d/main.cpp) reports frequencies and residuals for a lossless cavity with perfectly conducting walls. It does not model open or lossy resonators.
+
+### 4. Additional numerical demonstrations
 
 ~~~bash
 ./build/nova_poisson_1d
