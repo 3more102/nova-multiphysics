@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -421,7 +422,8 @@ SparseSymmetricEigenResult solve_sparse_symmetric_generalized_eigen(
         for (std::size_t column = row; column < projected_dimension; ++column) {
             const double forward = dot(basis[row], operator_basis[column]);
             const double reverse = dot(basis[column], operator_basis[row]);
-            const double value = 0.5 * forward + 0.5 * reverse;
+            // Preserve representable subnormals without summing two large values.
+            const double value = std::midpoint(forward, reverse);
             if (!std::isfinite(value)) {
                 throw std::overflow_error("Projected generalized eigen matrix is nonfinite.");
             }

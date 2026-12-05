@@ -83,7 +83,7 @@ Dense dense_symmetric(const CsrMatrix& a) {
         for (std::size_t j=i+1;j<out.n;++j) {
             if (std::abs(out(i,j)-out(j,i))>1e-13*scale)
                 throw std::invalid_argument("Eigen matrix must be symmetric.");
-            const double v=0.5*out(i,j)+0.5*out(j,i);
+            const double v=std::midpoint(out(i,j),out(j,i));
             out(i,j)=out(j,i)=v;
         }
     return out;
@@ -119,7 +119,7 @@ Dense whiten(const Dense& k,const Dense& l) {
         }
     for (std::size_t i=0;i<k.n;++i)
         for (std::size_t j=i;j<k.n;++j) {
-            const double v=0.5*b(i,j)+0.5*b(j,i);
+            const double v=std::midpoint(b(i,j),b(j,i));
             if (!std::isfinite(v)) throw std::overflow_error("Eigen reduction overflow.");
             b(i,j)=b(j,i)=v;
         }

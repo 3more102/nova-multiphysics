@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -234,6 +235,39 @@ NOVA_TEST(sparse_generalized_eigen_restarts_with_nondiagonal_mass_metric) {
     NOVA_REQUIRE_NEAR(3.0*x*x + 2.0*x*y + 3.0*y*y, 1.0, 1e-12);
     NOVA_REQUIRE_NEAR(5.0*x - y - pair.eigenvalue*(3.0*x + y), 0.0, 1e-12);
     NOVA_REQUIRE_NEAR(5.0*y - x - pair.eigenvalue*(x + 3.0*y), 0.0, 1e-12);
+}
+
+NOVA_TEST(dense_generalized_eigen_preserves_subnormal_diagonal_and_off_diagonal) {
+    const double unit = std::numeric_limits<double>::denorm_min();
+    const auto diagonal = CsrMatrix::from_triplets(1, 1, {{0, 0, unit}});
+    const auto d = nova::linalg::solve_symmetric_generalized_eigen(diagonal, identity(1));
+    NOVA_REQUIRE(d.eigenpairs.size() == 1);
+    NOVA_REQUIRE(d.eigenpairs.front().eigenvalue == unit);
+    NOVA_REQUIRE(d.eigenpairs.front().relative_residual == 0.0);
+    NOVA_REQUIRE(d.converged);
+
+    const auto coupled = CsrMatrix::from_triplets(2, 2, {{0, 1, unit}, {1, 0, unit}});
+    const auto c = nova::linalg::solve_symmetric_generalized_eigen(coupled, identity(2));
+    NOVA_REQUIRE(c.eigenpairs.size() == 2);
+    NOVA_REQUIRE(c.eigenpairs.front().eigenvalue == -unit);
+    NOVA_REQUIRE(c.eigenpairs.back().eigenvalue == unit);
+    NOVA_REQUIRE(c.eigenpairs.front().relative_residual == 0.0);
+    NOVA_REQUIRE(c.eigenpairs.back().relative_residual == 0.0);
+    NOVA_REQUIRE(c.converged);
+}
+
+NOVA_TEST(sparse_generalized_eigen_preserves_subnormal_ritz_value) {
+    const double unit = std::numeric_limits<double>::denorm_min();
+    const auto stiffness = CsrMatrix::from_triplets(1, 1, {{0, 0, unit}});
+    nova::linalg::SparseSymmetricEigenOptions options;
+    options.max_modes = 1;
+    options.max_subspace = 1;
+    const auto result = nova::linalg::solve_sparse_symmetric_generalized_eigen(
+        stiffness, identity(1), options);
+    NOVA_REQUIRE(result.eigenpairs.size() == 1);
+    NOVA_REQUIRE(result.eigenpairs.front().eigenvalue == unit);
+    NOVA_REQUIRE(result.eigenpairs.front().relative_residual == 0.0);
+    NOVA_REQUIRE(result.converged);
 }
 
 NOVA_TEST(sparse_generalized_eigen_certifies_residual_when_matrix_norm_overflows) {
