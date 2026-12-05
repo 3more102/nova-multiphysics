@@ -6,7 +6,7 @@
 
 **Toxal Multiphysics** is a C++20 finite-element SDK for Windows and Linux. Run a heat-transfer model from the command line, explore waveguide and cavity modes, or embed the numerical core in a CMake project.
 
-**Start here:** [Build from source](#quick-start) · [Run a thermal model](#run-your-first-simulation) · [Explore the benchmarks](#reproducible-examples)
+**Start here:** [Build from source](#quick-start) · [Run a thermal model](#run-your-first-simulation) · [See the desktop GUI](#toxal-thermal-desktop) · [Explore the benchmarks](#reproducible-examples)
 
 **Reference:** [Capabilities](#implemented-capabilities) · [C++ SDK](#c-sdk-integration) · [Verification](#verification-and-quality) · [Roadmap](docs/ROADMAP.md)
 
@@ -56,7 +56,17 @@ With the default Ninja preset on Windows, use `.\build\nova-run.exe` in PowerShe
 > [!TIP]
 > **Check your first result:** The analytical reference for this homogeneous wall is **325 K** at the cold surface and **75 W** of heat transfer. See the [thermal project guide](docs/THERMAL_PROJECT.md) for the derivation and model limits.
 
-Prefer a GUI? [Toxal Thermal](docs/THERMAL_DESKTOP.md) can author, solve and probe supported stationary thermal box studies.
+## Toxal Thermal desktop
+
+Open a saved thermal box model, set material and boundary conditions, run the solver, and probe temperatures directly in the optional Qt desktop app. [Install and launch Toxal Thermal](docs/THERMAL_DESKTOP.md#development-installation).
+
+**Convecting wall** · The boundary editor and solved XY temperature slice. The built-in probe reads **362.5 K** at the wall midpoint along X, and the solver reports **75 W** of convective heat transfer.
+
+[![Toxal Thermal boundary editor and solved XY temperature slice for the convecting-wall example](docs/assets/toxal-thermal-wall.png)](docs/assets/toxal-thermal-wall.png)
+
+**Anisotropic wall** · The conductivity tensor editor and solved XZ temperature slice for the anisotropic benchmark.
+
+[![Toxal Thermal conductivity tensor editor and solved XZ temperature slice for the anisotropic-wall example](docs/assets/toxal-thermal-anisotropic.png)](docs/assets/toxal-thermal-anisotropic.png)
 
 ## Implemented capabilities
 
