@@ -1,10 +1,17 @@
-# Toxal Multiphysics
+<p align="center">
+  <img src="docs/assets/toxal-readme-hero.svg" width="1200" alt="Toxal Multiphysics: C++20 finite-element SDK for Windows and Linux" />
+</p>
 
-Toxal is a C++20 finite-element simulation SDK for Windows and Linux. Use it to run steady and transient heat-transfer studies, experiment with electrostatics and small-strain elasticity, or embed the numerical solvers in a CMake project. A command-line runner and an optional Qt desktop app support saved stationary thermal box studies.
+# Build. Solve. Verify.
 
-**Status:** `0.8.0` development SDK. This is research software, not a production-qualified or certified general-purpose CAE package. Check results independently.
+**Toxal Multiphysics** is a C++20 finite-element SDK for Windows and Linux. Run a heat-transfer model from the command line, explore waveguide and cavity modes, or embed the numerical core in a CMake project.
 
-[Quick start](#quick-start) · [First simulation](#run-your-first-simulation) · [Capabilities](#implemented-capabilities) · [C++ SDK](#c-sdk-integration) · [Verification](#verification-and-quality) · [Roadmap](docs/ROADMAP.md)
+**Start here:** [Build from source](#quick-start) · [Run a thermal model](#run-your-first-simulation) · [Explore the benchmarks](#reproducible-examples)
+
+**Reference:** [Capabilities](#implemented-capabilities) · [C++ SDK](#c-sdk-integration) · [Verification](#verification-and-quality) · [Roadmap](docs/ROADMAP.md)
+
+> [!NOTE]
+> **Version 0.8.0 · Development SDK.** Toxal is research software, not a production-qualified or certified general-purpose CAE package. Check results independently.
 
 ## Quick start
 
@@ -46,7 +53,10 @@ From the repository root, solve the included steady-state heat-conduction model 
 
 With the default Ninja preset on Windows, use `.\build\nova-run.exe` in PowerShell. With a multi-configuration build, use `.\build\Release\nova-run.exe` instead.
 
-The analytical reference for this homogeneous wall is **325 K at the cold surface** and **75 W of heat transfer** through the wall. These are reference values for this model, not general accuracy guarantees. See the [thermal project guide](docs/THERMAL_PROJECT.md). For a GUI workflow, [Toxal Thermal](docs/THERMAL_DESKTOP.md) can author, solve and probe supported stationary thermal box studies.
+> [!TIP]
+> **Check your first result:** The analytical reference for this homogeneous wall is **325 K** at the cold surface and **75 W** of heat transfer. See the [thermal project guide](docs/THERMAL_PROJECT.md) for the derivation and model limits.
+
+Prefer a GUI? [Toxal Thermal](docs/THERMAL_DESKTOP.md) can author, solve and probe supported stationary thermal box studies.
 
 ## Implemented capabilities
 
@@ -91,7 +101,7 @@ See [optics reference models and limitations](docs/OPTICS_FOUNDATION.md).
 
 ## Reproducible examples
 
-Run these commands from the repository root after building the examples.
+Choose a model below. Run its command from the repository root after building the examples.
 
 ### 1. Steady-state heat conduction through a layered 3D wall
 
