@@ -6,7 +6,7 @@
 
 **Toxal Multiphysics** is a C++20 finite-element SDK for Windows and Linux. Run a heat-transfer model from the command line, explore waveguide and cavity modes, or embed the numerical core in a CMake project.
 
-**Start here:** [Build from source](#quick-start) · [Run a thermal model](#run-your-first-simulation) · [See the desktop GUI](#toxal-thermal-desktop) · [Explore the benchmarks](#reproducible-examples)
+**Start here:** [Build from source](#quick-start) · [Run a thermal model](#run-your-first-simulation) · [See the 10 GUI screenshots](#toxal-thermal-desktop) · [Explore the benchmarks](#reproducible-examples)
 
 **Reference:** [Capabilities](#implemented-capabilities) · [C++ SDK](#c-sdk-integration) · [Verification](#verification-and-quality) · [Roadmap](docs/ROADMAP.md)
 
@@ -58,15 +58,43 @@ With the default Ninja preset on Windows, use `.\build\nova-run.exe` in PowerShe
 
 ## Toxal Thermal desktop
 
-Open a saved thermal box model, set material and boundary conditions, run the solver, and probe temperatures directly in the optional Qt desktop app. [Install and launch Toxal Thermal](docs/THERMAL_DESKTOP.md#development-installation).
+Open a saved thermal box model, set materials and boundary conditions, solve it, and probe temperatures in the optional Qt desktop app. [Install and launch Toxal Thermal](docs/THERMAL_DESKTOP.md#development-installation).
 
-**Convecting wall** · The boundary editor and solved XY temperature slice. The built-in probe reads **362.5 K** at the wall midpoint along X, and the solver reports **75 W** of convective heat transfer.
+These **10 screenshots** show the actual app after running three bundled models. Select any image to open the full-resolution capture.
 
-[![Toxal Thermal boundary editor and solved XY temperature slice for the convecting-wall example](docs/assets/toxal-thermal-wall.png)](docs/assets/toxal-thermal-wall.png)
+### Two solved examples
 
-**Anisotropic wall** · The conductivity tensor editor and solved XZ temperature slice for the anisotropic benchmark.
+**Heat conduction through a convecting wall.** The XY slice shows a **362.5 K** midpoint probe and **75 W** of heat transfer.
 
-[![Toxal Thermal conductivity tensor editor and solved XZ temperature slice for the anisotropic-wall example](docs/assets/toxal-thermal-anisotropic.png)](docs/assets/toxal-thermal-anisotropic.png)
+[![Solved convecting wall in Toxal Thermal with its boundary editor, an XY temperature slice, and a 362.5 K probe](docs/assets/toxal-thermal-wall.png)](docs/assets/toxal-thermal-wall.png)
+
+**Internally heated cube.** The XY slice shows the center heating to **301.67643 K** while the exterior stays at **300 K**.
+
+[![Toxal Thermal study settings and solved heated-cube center slice with a 301.67643 K probe](docs/assets/toxal-thermal-heated-cube.png)](docs/assets/toxal-thermal-heated-cube.png)
+
+### Model setup
+
+| Box dimensions | Mesh setup |
+| --- | --- |
+| [![Geometry editor alongside a YZ wall temperature slice](docs/assets/toxal-thermal-box-geometry.png)](docs/assets/toxal-thermal-box-geometry.png) | [![Mesh subdivision controls alongside an XY wall temperature slice](docs/assets/toxal-thermal-mesh-settings.png)](docs/assets/toxal-thermal-mesh-settings.png) |
+| Inspect a wall cross-section in the Geometry editor. | Set the three subdivision counts and review the solved field. |
+
+| Isotropic material | Anisotropic tensor |
+| --- | --- |
+| [![Isotropic conductivity control and XZ temperature slice](docs/assets/toxal-thermal-isotropic-material.png)](docs/assets/toxal-thermal-isotropic-material.png) | [![Anisotropic conductivity tensor editor with six entries and an XZ temperature slice](docs/assets/toxal-thermal-anisotropic.png)](docs/assets/toxal-thermal-anisotropic.png) |
+| Set a single conductivity and inspect an XZ slice. | Inspect all six conductivity components for the shipped anisotropic wall. |
+
+### Boundary conditions and results
+
+| Mixed boundary conditions | Fixed-temperature faces |
+| --- | --- |
+| [![Boundary editor showing fixed temperature, convection, and signed face flux](docs/assets/toxal-thermal-tensor-boundaries.png)](docs/assets/toxal-thermal-tensor-boundaries.png) | [![Six fixed temperature settings and a heated-cube XZ temperature slice](docs/assets/toxal-thermal-cube-boundaries.png)](docs/assets/toxal-thermal-cube-boundaries.png) |
+| See fixed temperature, convection, and signed heat flux in one study. | All six cube faces are held at 300 K. The interior is warmer. |
+
+| Cold-face probe | Solver diagnostics |
+| --- | --- |
+| [![Cold wall face in the YZ plane with a 325 K probe](docs/assets/toxal-thermal-cold-face.png)](docs/assets/toxal-thermal-cold-face.png) | [![Heated-cube YZ temperature slice and solver diagnostics](docs/assets/toxal-thermal-solver-diagnostics.png)](docs/assets/toxal-thermal-solver-diagnostics.png) |
+| At the wall’s cold face, the YZ slice reads **325 K**. | Review mesh size, CG iterations, and the reported energy balance. |
 
 ## Implemented capabilities
 
